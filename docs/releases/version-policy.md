@@ -12,7 +12,7 @@ As of November 24, 2026:
 | --- | --- | --- |
 | Java | 21 | Stable starter baseline |
 | Spring Boot | 4.1.3 | Stable starter baseline |
-| Gradle | 9.8.2 | Current wrapper and Docker builder baseline |
+| Gradle | 9.9.3 | Current wrapper and Docker builder baseline |
 | PostgreSQL | 17 | Local and integration-test baseline |
 | Runtime image | Distroless Java 21 on Debian 13 | Digest-pinned, non-root baseline |
 | Java 25 | Future migration tranche | Not the default yet |
@@ -21,7 +21,7 @@ References:
 
 - Spring Boot 4.1.3 was released on November 20, 2026: https://spring.io/blog/2026/11/20/spring-boot-4-1-3-available-now/
 - Oracle announced Java 25 on September 16, 2025 with long-term support: https://www.oracle.com/news/announcement/oracle-releases-java-25-2025-09-16
-- Gradle 9.8.2 release notes: https://docs.gradle.org/9.8.2/release-notes.html
+- Gradle 9.9.3 release notes: https://docs.gradle.org/9.9.3/release-notes.html
 
 ## Baseline Rules
 
