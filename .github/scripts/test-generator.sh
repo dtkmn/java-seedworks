@@ -137,6 +137,10 @@ mv "$trial_dir/helpers.saved" "$source_dir/deploy/helm/spring-service-starter/te
 mv "$source_dir/LICENSE" "$source_dir/LICENSE.saved"
 expect_rejected missing-license
 mv "$source_dir/LICENSE.saved" "$source_dir/LICENSE"
+shared_handler="$template/src/main/java/__PACKAGE_PATH__/web/BaseApiExceptionHandler.java"
+mv "$shared_handler" "$trial_dir/handler.saved"
+expect_rejected missing-mvc-handler --purpose ai
+mv "$trial_dir/handler.saved" "$shared_handler"
 mv "$source_dir/variants/mvc-jpa/ai/gradle/ai.gradle" "$source_dir/variants/mvc-jpa/ai/gradle/ai.gradle.saved"
 expect_rejected missing-ai-asset --purpose ai
 mv "$source_dir/variants/mvc-jpa/ai/gradle/ai.gradle.saved" "$source_dir/variants/mvc-jpa/ai/gradle/ai.gradle"

@@ -24,7 +24,7 @@ Maintenance targets the latest stable starter release. Older releases remain ava
 ## Compatibility Baseline
 
 - Java 21
-- Spring Boot 4.1.x maintained baseline line
+- Spring Boot 4.2.x maintained line
 - PostgreSQL as the default persistence contract
 - Kubernetes plus Helm as the supported cloud deployment path for maintained API output
 

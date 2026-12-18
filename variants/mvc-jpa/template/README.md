@@ -145,7 +145,7 @@ env:
   MANAGEMENT_OPENTELEMETRY_TRACING_EXPORT_OTLP_ENDPOINT: http://otel-collector:4318/v1/traces
 ```
 
-Structured JSON console logs are opt-in with `SPRING_PROFILES_ACTIVE=structured-logging`; they include trace correlation fields when a trace is active. See [Spring Boot tracing](https://docs.spring.io/spring-boot/4.1/reference/actuator/tracing.html) for configuration and propagation details.
+Structured JSON console logs are opt-in with `SPRING_PROFILES_ACTIVE=structured-logging`. They include trace correlation fields when a trace is active. See [Spring Boot tracing](https://docs.spring.io/spring-boot/4.2/reference/actuator/tracing.html) for configuration and propagation details.
 
 ## Supply chain
 

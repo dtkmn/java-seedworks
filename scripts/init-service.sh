@@ -142,6 +142,9 @@ common_files=(
   src/main/resources/application-structured-logging.yaml
   src/test/java/__PACKAGE_PATH__/observability/TracingConfigurationTest.java
 )
+if [[ "$variant" == mvc-jpa ]]; then
+  common_files+=(src/main/java/__PACKAGE_PATH__/web/BaseApiExceptionHandler.java)
+fi
 for file in "${common_files[@]}"; do require_file "$template_dir/$file"; done
 for file in gradlew gradlew.bat LICENSE gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties; do
   require_file "$repo_root/$file"

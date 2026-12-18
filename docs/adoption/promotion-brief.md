@@ -27,7 +27,7 @@ Service-specific responsibilities include:
 
 ## Promotion Message
 
-> Java Seedworks provides a repeatable Spring Boot 4.1 and Java 21 service baseline with local development, tests, container packaging, Helm scaffolding, and release workflows. Choose MVC/JPA by default or WebFlux/R2DBC for a reactive service, then add your domain features.
+> Java Seedworks provides a repeatable Spring Boot 4.2 and Java 21 service baseline with local development, tests, container packaging, Helm scaffolding, and release workflows. Choose MVC/JPA by default or WebFlux/R2DBC for a reactive service, then add your domain features.
 
 ## Adoption Rules
 

@@ -175,6 +175,7 @@ class OrderAssistantIntegrationTest {
         OLLAMA.script(request -> intent("STATUS"));
         Response missing = ask(TOKEN_A, 9999, "What is the status?");
         assertThat(missing.status()).isEqualTo(404);
+        assertThat(missing.json().path("instance").asText()).isEqualTo("/api/ai/order-support");
         assertThat(missing.json().path("detail").asText()).isEqualTo("Order not accessible");
         assertOneToolFreeClassifierCall();
 
@@ -205,6 +206,7 @@ class OrderAssistantIntegrationTest {
         Response missing = get(port, "/api/v1/orders/9999", TOKEN_B);
         assertThat(denied.status()).isEqualTo(404);
         assertThat(missing.status()).isEqualTo(404);
+        assertThat(missing.json().path("instance").asText()).isEqualTo("/api/v1/orders/9999");
         assertThat(denied.json().path("detail")).isEqualTo(missing.json().path("detail"));
         assertThat(get(port, "/api/v1/orders/2001", TOKEN_B).status()).isEqualTo(200);
         assertThat(OLLAMA.requests()).isEmpty();
