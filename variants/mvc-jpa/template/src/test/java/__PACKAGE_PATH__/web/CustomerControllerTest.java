@@ -70,7 +70,7 @@ class CustomerControllerTest {
         when(customerService.findById(99L))
             .thenThrow(new ResponseStatusException(NOT_FOUND, "Customer not found"));
 
-        mockMvc.perform(get("/api/v1/customers/99"))
+        mockMvc.perform(get("/api/v1/customers/99?details=true"))
             .andExpect(status().isNotFound())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("about:blank"))

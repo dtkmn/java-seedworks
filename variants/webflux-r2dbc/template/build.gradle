@@ -1,18 +1,13 @@
 plugins {
     id 'java'
     id 'jacoco'
-    id 'org.springframework.boot' version '4.1.3'
+    id 'org.springframework.boot' version '4.2.1'
     id 'io.spring.dependency-management' version '1.1.7'
     id 'org.cyclonedx.bom' version '3.6.1'
 }
 
 group = '__GROUP_ID__'
 version = '0.1.0-SNAPSHOT'
-
-ext {
-    // Keep the 1.x BOM until the Testcontainers modules and imports migrate to 2.x.
-    set('testcontainersVersion', '1.21.4')
-}
 
 java {
     toolchain {
@@ -24,19 +19,10 @@ repositories {
     mavenCentral()
 }
 
-dependencyManagement {
-    imports {
-        mavenBom "org.testcontainers:testcontainers-bom:${testcontainersVersion}"
-    }
-}
-
 dependencies {
     constraints {
         implementation('com.ongres.scram:scram-client:3.4') {
             because 'R2DBC PostgreSQL 1.1.3 pulls in SCRAM 3.2, affected by CVE-2026-53712'
-        }
-        testImplementation('org.apache.commons:commons-compress:1.28.0') {
-            because 'Testcontainers 1.21.x brings an older commons-compress version with published advisories'
         }
     }
 
@@ -54,9 +40,9 @@ dependencies {
 
     testImplementation 'org.springframework.boot:spring-boot-starter-webflux-test'
     testImplementation 'org.springframework.boot:spring-boot-testcontainers'
-    testImplementation 'org.testcontainers:junit-jupiter'
-    testImplementation 'org.testcontainers:postgresql'
-    testImplementation 'org.testcontainers:r2dbc'
+    testImplementation 'org.testcontainers:testcontainers-junit-jupiter'
+    testImplementation 'org.testcontainers:testcontainers-postgresql'
+    testImplementation 'org.testcontainers:testcontainers-r2dbc'
 }
 
 tasks.named('test') {

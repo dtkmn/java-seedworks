@@ -4,7 +4,7 @@ The application maintainer defines this service's support lifetime, release cade
 
 ## Baseline
 - Java 21
-- Spring Boot 4.1.x stable line
+- Spring Boot 4.2.x stable line
 - PostgreSQL
 - Kubernetes + Helm deployment path
 

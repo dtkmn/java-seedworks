@@ -26,48 +26,54 @@ public class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(ResponseStatusException.class)
-    public ProblemDetail handleResponseStatusException(ResponseStatusException exception) {
+    public ProblemDetail handleResponseStatusException(
+            ResponseStatusException exception, HttpServletRequest request) {
         HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
         return buildProblemDetail(
+            request,
             status,
             exception.getReason() != null ? exception.getReason() : status.getReasonPhrase()
         );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ProblemDetail handleValidationException(MethodArgumentNotValidException exception) {
+    public ProblemDetail handleValidationException(
+            MethodArgumentNotValidException exception, HttpServletRequest request) {
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldError fieldError : exception.getBindingResult().getFieldErrors()) {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
 
-        ProblemDetail problemDetail = buildProblemDetail(HttpStatus.BAD_REQUEST, "Request validation failed");
+        ProblemDetail problemDetail = buildProblemDetail(request, HttpStatus.BAD_REQUEST, "Request validation failed");
         problemDetail.setProperty("errors", errors);
         return problemDetail;
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class,
         HandlerMethodValidationException.class, ConstraintViolationException.class})
-    public ProblemDetail handleInvalidRequest(Exception exception) {
-        return buildProblemDetail(HttpStatus.BAD_REQUEST, "Invalid request");
+    public ProblemDetail handleInvalidRequest(
+            Exception exception, HttpServletRequest request) {
+        return buildProblemDetail(request, HttpStatus.BAD_REQUEST, "Invalid request");
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
-    public ProblemDetail handleMissingResource(NoResourceFoundException exception) {
-        return buildProblemDetail(HttpStatus.NOT_FOUND, "Resource not found");
+    public ProblemDetail handleMissingResource(
+            NoResourceFoundException exception, HttpServletRequest request) {
+        return buildProblemDetail(request, HttpStatus.NOT_FOUND, "Resource not found");
     }
 
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpectedException(Exception exception, HttpServletRequest request) {
         log.error("Unhandled request failure of type={}", exception.getClass().getSimpleName());
-        return buildProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
+        return buildProblemDetail(request, HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
     }
 
-    private ProblemDetail buildProblemDetail(HttpStatusCode statusCode, String detail) {
+    private ProblemDetail buildProblemDetail(HttpServletRequest request, HttpStatusCode statusCode, String detail) {
         HttpStatus status = HttpStatus.valueOf(statusCode.value());
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
         problemDetail.setTitle(status.getReasonPhrase());
         problemDetail.setType(URI.create("about:blank"));
+        problemDetail.setInstance(URI.create(request.getRequestURI()));
         return problemDetail;
     }
 }

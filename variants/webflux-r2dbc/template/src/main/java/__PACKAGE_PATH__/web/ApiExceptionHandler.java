@@ -21,22 +21,25 @@ public class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(ResponseStatusException.class)
-    public ProblemDetail handleResponseStatusException(ResponseStatusException exception) {
+    public ProblemDetail handleResponseStatusException(
+            ResponseStatusException exception, ServerWebExchange exchange) {
         HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
         return buildProblemDetail(
+            exchange,
             status,
             exception.getReason() != null ? exception.getReason() : status.getReasonPhrase()
         );
     }
 
     @ExceptionHandler(WebExchangeBindException.class)
-    public ProblemDetail handleValidationException(WebExchangeBindException exception) {
+    public ProblemDetail handleValidationException(
+            WebExchangeBindException exception, ServerWebExchange exchange) {
         Map<String, String> errors = new LinkedHashMap<>();
         for (FieldError fieldError : exception.getBindingResult().getFieldErrors()) {
             errors.put(fieldError.getField(), fieldError.getDefaultMessage());
         }
 
-        ProblemDetail problemDetail = buildProblemDetail(HttpStatus.BAD_REQUEST, "Request validation failed");
+        ProblemDetail problemDetail = buildProblemDetail(exchange, HttpStatus.BAD_REQUEST, "Request validation failed");
         problemDetail.setProperty("errors", errors);
         return problemDetail;
     }
@@ -44,14 +47,15 @@ public class ApiExceptionHandler {
     @ExceptionHandler(Exception.class)
     public ProblemDetail handleUnexpectedException(Exception exception, ServerWebExchange exchange) {
         log.error("Unhandled exception for path={}", exchange.getRequest().getURI().getPath(), exception);
-        return buildProblemDetail(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
+        return buildProblemDetail(exchange, HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
     }
 
-    private ProblemDetail buildProblemDetail(HttpStatusCode statusCode, String detail) {
+    private ProblemDetail buildProblemDetail(ServerWebExchange exchange, HttpStatusCode statusCode, String detail) {
         HttpStatus status = HttpStatus.valueOf(statusCode.value());
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
         problemDetail.setTitle(status.getReasonPhrase());
         problemDetail.setType(URI.create("about:blank"));
+        problemDetail.setInstance(URI.create(exchange.getRequest().getURI().getRawPath()));
         return problemDetail;
     }
 }

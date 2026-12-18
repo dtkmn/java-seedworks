@@ -75,7 +75,7 @@ class CustomerControllerTest {
             .thenReturn(Mono.error(new ResponseStatusException(NOT_FOUND, "Customer not found")));
 
         webTestClient.get()
-            .uri("/api/v1/customers/99")
+            .uri("/api/v1/customers/99?details=true")
             .exchange()
             .expectStatus().isNotFound()
             .expectHeader().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON)
