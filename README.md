@@ -16,14 +16,14 @@ follow the [source migration instructions](#codex-plugin) below.
 
 This repository provides a reusable Spring service starter. The v1.0 API scope covers service generation, local development, container packaging, and Kubernetes deployment.
 
-Both variants have been validated as generated services with PostgreSQL, Docker Compose, and local Kubernetes. See [adoption guidance](docs/adoption/promotion-brief.md) and the [version policy](docs/releases/version-policy.md). The current baseline is Java 21 plus Spring Boot 4.1.3.
+Both variants have been validated as generated services with PostgreSQL, Docker Compose, and local Kubernetes. See [adoption guidance](docs/adoption/promotion-brief.md) and the [version policy](docs/releases/version-policy.md). The current baseline is Java 21 plus Spring Boot 4.2.1.
 
 The default path is `mvc-jpa` with `--purpose api`. `webflux-r2dbc` remains the supported advanced API variant for teams with a real reactive requirement. An experimental MVC/JPA AI purpose adds an order-support workflow for host and local Docker Compose use. Optional integrations under `examples/` remain outside the starter contract.
 
 ## Starter Contract
 
 Maintained API outputs provide:
-- Java 21 and the maintained Spring Boot 4.1.x line
+- Java 21 and the maintained Spring Boot 4.2.x line
 - PostgreSQL plus Flyway
 - Actuator, Prometheus metrics, and OTLP-ready tracing hooks
 - Docker Compose-backed local development plus standalone container smoke coverage
@@ -121,13 +121,18 @@ to extend the application, see the current
 
 For the reactive variant, choose `--variant webflux-r2dbc` and an unused artifact
 name/output directory. The generation and first-run steps are otherwise the same.
-The `dev-smoke-test.sh` and `smoke-test.sh` scripts are optional, disposable checks:
-they remove containers and database volumes before and after running. Use a
-separate generated copy for smoke checks when you want to keep development data.
+
+**Use a separate Compose project for API smoke tests.** The optional
+`dev-smoke-test.sh` and `smoke-test.sh` scripts remove the project's containers
+and database volumes before and after each run. Two directories named
+`customer-profile` share the same default Compose project name. Use a disposable
+copy with a unique directory name such as `customer-profile-smoke` and leave
+`COMPOSE_PROJECT_NAME` unset in both the shell and `.env`.
 
 Output is created under `generated/<artifact-id>` by default.
 
-For the experimental AI workflow, generate a separate service:
+To generate the experimental AI service, start in the repository root
+(`java-seedworks`).
 
 ```bash
 ./scripts/init-service.sh \
@@ -137,11 +142,15 @@ For the experimental AI workflow, generate a separate service:
   --group-id tech.company.platform \
   --artifact-id order-support \
   --package-name tech.company.platform.ordersupport
+cd generated/order-support
 ```
 
-Follow the [AI first-run instructions](variants/mvc-jpa/ai/README.md) to create
-private credentials and start the Order API, then opt in to an installed Ollama
-model. The model classifies a question as status, delay reason or clarification.
+Follow **First run** in the generated `README.md` to create private credentials
+and start the Order API. It includes the configured ports in place of the
+placeholders in the [AI README template](variants/mvc-jpa/ai/README.md).
+
+You can then opt in to an installed Ollama model. The model classifies a
+question as status, delay reason or clarification.
 Java performs owner-scoped read-only lookups and constructs the factual answer;
 the model receives no application records or authenticated identity and has no
 tools attached. The sample domain and local identity fixture are replaceable
@@ -153,13 +162,13 @@ under `variants/*/template`. In IntelliJ IDEA, import a generated service as a
 Gradle project. Linking a raw template can cause the IDE to generate another
 wrapper inside it.
 
-To pin a release, replace `--branch main` with a tag such as `--branch v1.0.0`.
-That older release still requires Perl for generation and predates bundled license
-files; copy [LICENSE](LICENSE) into services generated from it to retain the
-starter's copyright and permission notice. Generation from this checkout includes
-the assets below.
+To pin the API walkthrough to `v1.0.0`, replace `--branch main` with
+`--branch v1.0.0`. That release generates APIs only and requires Perl. It lacks
+the `--purpose` option, `STARTER.md` and a bundled license. Copy [LICENSE](LICENSE)
+into services generated from that tag to retain the starter's copyright and
+permission notice.
 
-Generated services include:
+Services generated from `main` include the following assets.
 - application code for the selected variant
 - the starter's MIT license and copyright notice
 - `STARTER.md` with the source commit, release status, variant, purpose, model integration, generator contract, and original generation options
@@ -240,10 +249,10 @@ codex plugin marketplace remove java-seedworks
 ```
 
 Then repeat the installation commands for your chosen source and start a new
-conversation. Maintainers should bump `plugin.json`'s version when publishing
-changed plugin assets. An installed plugin uses its cached copy; reinstalling
-does not update existing generated applications. Those applications retain the
-manual update process in the
+conversation. When publishing changed plugin assets, maintainers should set the
+same new version in both `plugin.json` and `.claude-plugin/plugin.json`.
+An installed plugin uses its cached copy. Existing generated applications
+follow the manual update process in the
 [upgrade guide](docs/adoption/upgrading-generated-services.md).
 
 GitHub installation does not require a release archive or an official plugin
@@ -294,8 +303,9 @@ claude plugin marketplace update java-seedworks
 claude plugin update java-seedworks@java-seedworks
 ```
 
-An update changes the installed starter, not services already generated from it.
-Those services follow the [manual upgrade guide](docs/adoption/upgrading-generated-services.md).
+Claude Code keeps the cached GitHub installation when the plugin version is
+unchanged, even if new commits are available. For existing generated services,
+follow the [manual upgrade guide](docs/adoption/upgrading-generated-services.md).
 
 ## Variants
 
@@ -315,7 +325,7 @@ Use this when:
 
 Examples are runnable, isolated projects. They exist to show how to add optional integrations without forcing those choices into every new service.
 
-Run an example directly from its directory, for example:
+Run the Kafka Basic example from the repository root.
 
 ```bash
 ./gradlew -p examples/kafka-basic test
@@ -368,7 +378,7 @@ Default deployment assumptions:
 - `CONTRIBUTING.md`: contribution and review rules
 - `docs/adoption/pilot-playbook.md`: pilot execution and evidence rules
 - `docs/adoption/promotion-brief.md`: adoption guidance and validation boundaries
-- `docs/releases/release-readiness-checklist.md`: `v1.0.0` readiness gates
+- `docs/releases/release-readiness-checklist.md`: readiness checks for each release
 - `docs/releases/version-policy.md`: Java, Spring Boot, Gradle, and migration policy
 - `docs/security/supply-chain-baseline.md`: SBOM, Dependabot, and scanner guardrails
 - `docs/adr`: architectural decisions

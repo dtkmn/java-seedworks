@@ -15,8 +15,10 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 - MIT licensing for the starter and copied scaffold, with the license included in newly generated services
 
 ### Changed
-- Upgrade Spring AI to 2.0.3 in the experimental MVC/JPA AI starter and the AI/MCP example
-- Upgrade templates and maintained examples to Spring Boot 4.1.3 and remove redundant Jackson, Tomcat, and OpenTelemetry version overrides
+- Upgrade templates and examples to Spring Boot 4.2.1 and remove redundant Jackson, Tomcat, and OpenTelemetry version overrides
+- Upgrade Spring AI to 2.1.1 in the experimental MVC/JPA AI starter and the AI/MCP example
+- Preserve the request path in problem responses by setting `ProblemDetail.instance` explicitly
+- Use Spring Boot's managed Testcontainers 2 modules for WebFlux PostgreSQL integration tests
 - Rename the project to Java Seedworks (`dtkmn/java-seedworks`) and update active repository, generator and plugin references; retain existing Spring variant and Helm chart identifiers
 - Remove the generator's Perl dependency by using Bash's built-in placeholder replacement
 - Clarify the public starter's purpose and contributor entry point
@@ -26,7 +28,7 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 ### Fixed
 - Upgrade the WebFlux starter's PostgreSQL SCRAM libraries to 3.4 for TLS channel binding (CVE-2026-53712)
 - Remove unnecessary global CSRF disabling from experimental MVC AI services, retaining Spring Security's default protection and Bearer-request exemption
-- Remove outdated PostgreSQL JDBC overrides so both variants use Spring Boot's patched 42.7.13 driver (CVE-2026-54291)
+- Remove outdated PostgreSQL JDBC overrides so both variants use Spring Boot's patched 42.7.15 driver (CVE-2026-54291)
 
 ## [1.0.0] - 2026-09-24
 

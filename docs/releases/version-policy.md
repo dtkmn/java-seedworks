@@ -6,12 +6,12 @@ This document keeps the starter from drifting into accidental legacy. Dependency
 
 ## Current Baseline
 
-As of November 24, 2026:
+Updated December 18, 2026.
 
 | Layer | Default | Status |
 | --- | --- | --- |
 | Java | 21 | Stable starter baseline |
-| Spring Boot | 4.1.3 | Stable starter baseline |
+| Spring Boot | 4.2.1 | Stable starter baseline |
 | Gradle | 9.9.3 | Current wrapper and Docker builder baseline |
 | PostgreSQL | 17 | Local and integration-test baseline |
 | Runtime image | Distroless Java 21 on Debian 13 | Digest-pinned, non-root baseline |
@@ -19,7 +19,7 @@ As of November 24, 2026:
 
 References:
 
-- Spring Boot 4.1.3 was released on November 20, 2026: https://spring.io/blog/2026/11/20/spring-boot-4-1-3-available-now/
+- [Spring Boot 4.2.1 release](https://github.com/spring-projects/spring-boot/releases/tag/v4.2.1)
 - Oracle announced Java 25 on September 16, 2025 with long-term support: https://www.oracle.com/news/announcement/oracle-releases-java-25-2025-09-16
 - Gradle 9.9.3 release notes: https://docs.gradle.org/9.9.3/release-notes.html
 
@@ -37,7 +37,7 @@ References:
 
 Maintenance targets the latest stable starter release. Older tags are snapshots, with no routine backports or maintained historical branches; exceptions require an explicit maintainer decision. See [Support Policy](../../SUPPORT.md) for scope and downstream ownership.
 
-The stable line is Java 21 and Spring Boot 4.1.3. It remains stable only while:
+The stable line is Java 21 and Spring Boot 4.2.1. It remains stable only while:
 
 - generated `mvc-jpa` and `webflux-r2dbc` services compile and test cleanly
 - Docker images build and run
@@ -56,7 +56,8 @@ The Java 25 migration should be treated as a product decision, not a dependency 
 ## Dependency Review Rules
 
 - Remove redundant dependency overrides once Spring Boot supplies the intended version and compatibility has been checked. Managed versions still need advisory review; retain targeted overrides when a required security fix is newer than the platform default.
-- Keep the Testcontainers 1.21.4 BOM until its module coordinates and Java imports migrate together to 2.x. Its Commons Compress constraint and the Kafka examples' LZ4 constraints remain necessary because the upstream dependencies still select older versions.
+- WebFlux/R2DBC uses Spring Boot's managed Testcontainers 2.x modules. Keep the Testcontainers 1.21.4 BOM and Commons Compress constraint in MVC/JPA and the Binance WebSocket example until their module coordinates and Java imports migrate together to 2.x.
+- Keep the Kafka examples' LZ4 constraints while Kafka selects an older version.
 - Generated services must keep Dependabot enabled for Gradle, GitHub Actions, and Docker.
 - Generated services must produce a CycloneDX SBOM during CI.
 - Dependency updates that affect the starter contract require generated output validation, not just root repository validation.
