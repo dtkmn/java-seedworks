@@ -133,7 +133,7 @@ fi
 require_file() { [[ -f "$1" && ! -L "$1" ]] || fail "Required asset missing or not a regular file: $1"; }
 common_files=(
   .env.example .gitignore .dockerignore build.gradle settings.gradle Dockerfile
-  README.md SUPPORT.md CHANGELOG.md RELEASING.md compose.yaml docker-compose.yml
+  README.md AGENTS.md SUPPORT.md CHANGELOG.md RELEASING.md compose.yaml docker-compose.yml
   .github/workflows/ci.yml .github/workflows/publish.yml .github/dependabot.yaml
   scripts/dev-smoke-test.sh scripts/smoke-test.sh
   src/main/java/__PACKAGE_PATH__/Application.java
@@ -170,7 +170,7 @@ if [[ "$purpose" == api ]]; then
   for file in values-dev.yaml values-staging.yaml values-prod.yaml; do require_file "$template_dir/deploy/helm/$file"; done
 else
   ai_files=(
-    .env.example README.md SUPPORT.md CHANGELOG.md RELEASING.md compose.yaml docker-compose.yml gradle/ai.gradle
+    .env.example README.md AGENTS.md SUPPORT.md CHANGELOG.md RELEASING.md compose.yaml docker-compose.yml gradle/ai.gradle
     .github/workflows/ci.yml .github/workflows/publish.yml scripts/dev-smoke-test.sh scripts/smoke-test.sh
     src/main/resources/application.yaml src/main/resources/application-docker.yaml src/main/resources/application-ai.yaml
     src/main/resources/db/migration/V1__create_order_tables.sql src/main/resources/db/migration/V2__seed_order_fixtures.sql
@@ -302,3 +302,15 @@ EOF
 } > "$output_dir/STARTER.md"
 trap - ERR
 echo "Generated $variant ($purpose) starter at $output_dir"
+echo ""
+echo "Next steps:"
+printf '  cd "%s"\n' "$output_dir"
+if [[ "$purpose" == ai ]]; then
+  echo "  Follow \"First run\" in README.md to create private credentials in .env and start the Order API."
+  echo "  See AGENTS.md for agent conventions and data-isolation boundaries."
+else
+  echo "  cp .env.example .env"
+  echo "  ./gradlew bootRun"
+  printf '  curl -fsS http://localhost:%s/api/v1/customers\n' "$app_port"
+  echo "  See README.md for build/test options and AGENTS.md for agent conventions."
+fi
