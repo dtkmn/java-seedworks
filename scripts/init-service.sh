@@ -302,3 +302,15 @@ EOF
 } > "$output_dir/STARTER.md"
 trap - ERR
 echo "Generated $variant ($purpose) starter at $output_dir"
+echo ""
+echo "Next steps:"
+printf '  cd "%s"\n' "$output_dir"
+if [[ "$purpose" == ai ]]; then
+  echo "  Follow \"First run\" in README.md to create private credentials in .env and start the Order API."
+  echo "  See AGENTS.md for agent conventions and data-isolation boundaries."
+else
+  echo "  cp .env.example .env"
+  echo "  ./gradlew bootRun"
+  printf '  curl -fsS http://localhost:%s/api/v1/customers\n' "$app_port"
+  echo "  See README.md for build/test options and AGENTS.md for agent conventions."
+fi

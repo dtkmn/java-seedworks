@@ -79,7 +79,14 @@ Java package in `src/main/java`. Add database changes as new versioned SQL files
 `src/main/resources/db/migration`; keep migrations that have already been applied
 unchanged. Keep configuration in `src/main/resources/application.yaml`, with
 credentials supplied through the environment. Add API and persistence coverage
-under `src/test/java`, using the existing customer tests as examples. Keep request handling non-blocking and compose Reactor publishers rather than calling `block()` or manually subscribing.
+under `src/test/java`, using the existing customer tests as examples. Keep request handling non-blocking and compose Reactor publishers rather than calling `block()` or manually subscribing. Coding agents can start with `AGENTS.md`.
+
+### Replace `Customer` with your first resource
+1. Add a new versioned migration in `src/main/resources/db/migration/` (keep `V1` untouched if already applied).
+2. Add your record/entity, request, and response types under `domain/`.
+3. Add a reactive R2DBC repository under `repository/`.
+4. Add reactive service and controller classes under `service/` and `web/`, keeping RFC 9457 errors via `ApiExceptionHandler`.
+5. Update or add WebTestClient and Testcontainers integration tests under `src/test/java`, then run `./gradlew check`.
 
 ## Disposable smoke checks
 
@@ -105,7 +112,7 @@ docker compose -f docker-compose.yml --env-file .env up --build
 ```
 
 Press Ctrl-C to stop the containers and keep local data. Restart with the same
-command. Default host ports are `8080` for the app, `8081` for management, and
+command. Default host ports are `__APP_PORT__` for the app, `__MANAGEMENT_PORT__` for management, and
 `5432` for PostgreSQL. Override `APP_HOST_PORT`, `MANAGEMENT_HOST_PORT`, or
 `POSTGRES_EXPORT_PORT` in `.env` if those ports are already in use locally.
 

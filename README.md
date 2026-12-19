@@ -3,6 +3,17 @@
 Java backend service templates with Spring Boot, PostgreSQL, tests, containers
 and Helm. MVC/JPA is the default; WebFlux/R2DBC supports reactive workloads.
 
+## Quickstart — Pick Your Path
+
+| Path | Install / Start | Then |
+| --- | --- | --- |
+| **CLI** ([walkthrough](#start-a-new-service)) | `git clone --branch main --depth 1 https://github.com/dtkmn/java-seedworks.git` | Run `./scripts/init-service.sh` and follow the printed next steps |
+| **Codex** ([details](#codex-plugin)) | `codex plugin marketplace add dtkmn/java-seedworks --ref main && codex plugin add java-seedworks@java-seedworks` | Ask Codex to generate a service with Java Seedworks |
+| **Claude Code** ([details](#claude-code-plugin)) | `claude plugin marketplace add 'dtkmn/java-seedworks#main' && claude plugin install java-seedworks@java-seedworks` | Run `/java-seedworks:generate-service ...` |
+| **Google Antigravity** ([details](#google-antigravity-plugin)) | `agy plugin install https://github.com/dtkmn/java-seedworks` | Ask Antigravity to use `generate-service` |
+
+**Which output should I pick?** Default to **`mvc-jpa` (`api`)** for standard REST services; choose **`webflux-r2dbc` (`api`)** only for a real reactive requirement; try **`mvc-jpa` (`ai`)** for the experimental local-only Ollama order-support workflow. All generated services include an `AGENTS.md` guide so your coding agent knows the service conventions on day 2.
+
 Previously `dtkmn/spring-boot-playground`. Update existing clones with:
 
 ```bash
@@ -173,6 +184,7 @@ Services generated from `main` include the following assets.
 - application code for the selected variant
 - the starter's MIT license and copyright notice
 - `STARTER.md` with the source commit, release status, variant, purpose, model integration, generator contract, and original generation options
+- `AGENTS.md` with layout, conventions, guardrails, and commands for coding agents
 - `.dockerignore` and `.gitignore`
 - `gradlew`, `gradlew.bat`, and `gradle/wrapper`
 - a starter CI workflow under `.github/workflows/ci.yml`
@@ -223,6 +235,9 @@ Docker are ready. Inspect `STARTER.md` for the generation baseline. Java/Docker
 are not needed just to copy the scaffold; they are needed to build and run it.
 Use the generated README for first-run credentials and optional AI setup.
 
+<details>
+<summary>Maintainer packaging, updates, and migration from the old repo name</summary>
+
 Maintainers can test changes before pushing by preparing a local package. Choose
 a new directory outside the checkout whose parent already exists:
 
@@ -256,6 +271,8 @@ An installed plugin uses its cached copy. Existing generated applications
 follow the manual update process in the
 [upgrade guide](docs/adoption/upgrading-generated-services.md).
 
+</details>
+
 GitHub installation does not require a release archive or an official plugin
 directory listing. The manual generator remains available without installing
 Codex.
@@ -287,6 +304,9 @@ missing coordinates and runs `./gradlew check bootJar` when prerequisites are
 ready. The API begins with the Customer sample domain; follow the generated
 README to run or adapt it and inspect `STARTER.md` for its source baseline.
 
+<details>
+<summary>Local testing and updates</summary>
+
 For local testing before pushing, prepare a new package with
 `./scripts/package-plugin.sh /tmp/java-seedworks-plugin` as described above,
 then register that directory instead of the GitHub source:
@@ -308,6 +328,8 @@ Claude Code keeps the cached GitHub installation when the plugin version is
 unchanged, even if new commits are available. For existing generated services,
 follow the [manual upgrade guide](docs/adoption/upgrading-generated-services.md).
 
+</details>
+
 ## Google Antigravity plugin
 
 The experimental Google Antigravity adapter uses the root `plugin.json`,
@@ -323,18 +345,23 @@ agy plugin install https://github.com/dtkmn/java-seedworks
 agy plugin list
 ```
 
+In a new conversation, ask Antigravity to use `generate-service` with a new
+destination outside the plugin directory.
+
+<details>
+<summary>Local testing, provenance, and validation notes</summary>
+
 For local testing before pushing, prepare a new package with
 `./scripts/package-plugin.sh /tmp/java-seedworks-plugin` as described above,
-then copy or validate it in an isolated workspace:
+then validate or install it directly:
 
 ```bash
 agy plugin validate --strict /tmp/java-seedworks-plugin
 ```
 
-In a new conversation, ask Antigravity to use `generate-service` with a new
-destination outside the plugin directory. Packaging preserves `STARTER_SOURCE`;
-if Git metadata and `STARTER_SOURCE` are both absent, pass `--source-commit`
-explicitly or report source provenance as `unknown`.
+Packaging preserves `STARTER_SOURCE`; if Git metadata and `STARTER_SOURCE` are
+both absent, pass `--source-commit` explicitly or report source provenance as
+`unknown`.
 
 *Validation note:* Verified with Antigravity CLI `1.6.1` (`agy plugin validate --strict`
 passed with 0 errors and 0 warnings on the checkout, packaged directory, and
@@ -343,6 +370,8 @@ generation with `v1.1.0` clean provenance from GitHub, and uninstall all passed)
 and the live Antigravity App plugin loader (`hub-2.42.0`). The existing
 `.agents/plugins/marketplace.json` catalog uses Codex's local-source format and
 is not used for Antigravity installation.
+
+</details>
 
 ## Variants
 
