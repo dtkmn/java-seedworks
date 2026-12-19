@@ -1,58 +1,49 @@
 version: 2
 updates:
   - package-ecosystem: "gradle"
-    directory: "/"
+    directories:
+      - "/"
+      - "/variants/mvc-jpa/template"
+      - "/variants/webflux-r2dbc/template"
+      - "/examples/kafka-basic"
+      - "/examples/kafka-streams"
+      - "/examples/binance-websocket"
+      - "/examples/ai-mcp"
+    target-branch: "dev"
     schedule:
-      interval: "daily"
-  - package-ecosystem: "gradle"
-    directory: "/variants/mvc-jpa/template"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "gradle"
-    directory: "/variants/webflux-r2dbc/template"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "gradle"
-    directory: "/examples/kafka-basic"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "gradle"
-    directory: "/examples/kafka-streams"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "gradle"
-    directory: "/examples/binance-websocket"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "gradle"
-    directory: "/examples/ai-mcp"
-    schedule:
-      interval: "weekly"
+      interval: "monthly"
+    groups:
+      gradle-minor-and-patch:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: "dev"
     schedule:
-      interval: "weekly"
+      interval: "monthly"
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns:
+          - "*"
   - package-ecosystem: "docker"
-    directory: "/variants/mvc-jpa/template"
+    directories:
+      - "/variants/mvc-jpa/template"
+      - "/variants/webflux-r2dbc/template"
+      - "/examples/kafka-basic"
+      - "/examples/kafka-streams"
+      - "/examples/binance-websocket"
+      - "/examples/ai-mcp"
+    target-branch: "dev"
     schedule:
-      interval: "weekly"
-  - package-ecosystem: "docker"
-    directory: "/variants/webflux-r2dbc/template"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "docker"
-    directory: "/examples/kafka-basic"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "docker"
-    directory: "/examples/kafka-streams"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "docker"
-    directory: "/examples/binance-websocket"
-    schedule:
-      interval: "weekly"
-  - package-ecosystem: "docker"
-    directory: "/examples/ai-mcp"
-    schedule:
-      interval: "weekly"
+      interval: "monthly"
+    groups:
+      docker-images:
+        applies-to: version-updates
+        patterns:
+          - "*"
+        group-by: dependency-name
