@@ -119,6 +119,8 @@ fi
 
 python3 - <<'PY'
 import json
+import re
+import sys
 from pathlib import Path
 
 codex = json.loads(Path('plugin.json').read_text())
@@ -129,6 +131,55 @@ for catalog in ('.agents/plugins/marketplace.json', '.claude-plugin/marketplace.
     marketplace = json.loads(Path(catalog).read_text())
     assert marketplace['name'] == codex['name'], f'Marketplace identity differs: {catalog}'
     assert [plugin['name'] for plugin in marketplace['plugins']] == [codex['name']], catalog
+
+dockerfiles = (
+    'variants/mvc-jpa/template/Dockerfile',
+    'variants/webflux-r2dbc/template/Dockerfile',
+    'examples/ai-mcp/Dockerfile',
+    'examples/binance-websocket/Dockerfile',
+    'examples/kafka-basic/Dockerfile',
+    'examples/kafka-streams/Dockerfile',
+)
+from_re = re.compile(r'^\s*FROM\s+(\S+)(?:\s+AS\s+\S+)?\s*$', re.IGNORECASE)
+builder_re = re.compile(r'^gradle:[^\s@]+-jdk21(?:@sha256:[0-9a-f]{64})?$')
+runtime_re = re.compile(r'^gcr\.io/distroless/java21-debian13:nonroot@sha256:[0-9a-f]{64}$')
+
+errors = []
+builders = {}
+runtimes = {}
+for df in dockerfiles:
+    path = Path(df)
+    if not path.is_file():
+        errors.append(f'::error file={df}::Missing Dockerfile required for base image parity check')
+        continue
+    images = [m.group(1) for line in path.read_text().splitlines() if (m := from_re.match(line))]
+    matched_builders = [img for img in images if builder_re.match(img)]
+    matched_runtimes = [img for img in images if runtime_re.match(img)]
+    if len(matched_builders) != 1:
+        errors.append(
+            f'::error file={df}::Expected exactly one gradle:*-jdk21 builder image, found: {matched_builders or "none"}'
+        )
+    else:
+        builders[df] = matched_builders[0]
+    if len(matched_runtimes) != 1:
+        errors.append(
+            '::error file='
+            f'{df}::Expected exactly one digest-pinned gcr.io/distroless/java21-debian13:nonroot runtime image, '
+            f'found: {matched_runtimes or "none"}'
+        )
+    else:
+        runtimes[df] = matched_runtimes[0]
+
+if len(set(builders.values())) > 1:
+    summary = ', '.join(f'{df}={img}' for df, img in builders.items())
+    errors.append(f'::error::Builder image drift across Dockerfiles: {summary}')
+if len(set(runtimes.values())) > 1:
+    summary = ', '.join(f'{df}={img}' for df, img in runtimes.items())
+    errors.append(f'::error::Runtime image digest drift across Dockerfiles: {summary}')
+
+if errors:
+    print('\n'.join(errors), file=sys.stderr)
+    sys.exit(1)
 PY
 
 echo "Repository layout and starter contracts are valid."
