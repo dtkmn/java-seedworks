@@ -7,8 +7,19 @@ on:
   push:
     branches: ["main", "dev"]
     tags: ["v*"]
+    paths-ignore: &ignored_paths
+      - "*.md"
+      - "docs/**"
+      - "examples/**/*.md"
+      - "variants/README.md"
+      - "variants/*/README.md"
+      - "deploy/helm/*/README.md"
+      - ".github/PULL_REQUEST_TEMPLATE.md"
+      - "LICENSE"
+      - "CODEOWNERS"
   pull_request:
     branches: ["main", "dev"]
+    paths-ignore: *ignored_paths
 
 jobs:
   dependency-submission:
