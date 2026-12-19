@@ -1,10 +1,14 @@
 name: CodeQL
 
 on:
-  push:
+  push: &branch_filters
     branches: ["main", "dev"]
-  pull_request:
-    branches: ["main", "dev"]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE"
+      - "CODEOWNERS"
+  pull_request: *branch_filters
   schedule:
     - cron: '43 4 * * 2'
   workflow_dispatch:
