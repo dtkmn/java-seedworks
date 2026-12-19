@@ -79,8 +79,9 @@ The generated Gradle wrapper downloads Gradle; no separate Gradle installation i
 needed. The first run also downloads dependencies and container images.
 
 The traditional clone-and-script workflow below remains supported. The
-[Codex](#codex-plugin) and [Claude Code](#claude-code-plugin) plugins provide
-additional generation entry points using the same assets.
+[Codex](#codex-plugin), [Claude Code](#claude-code-plugin), and
+[Google Antigravity](#google-antigravity-plugin) plugins provide additional
+generation entry points using the same assets.
 
 Start from the stabilized `main` branch in a new directory:
 
@@ -306,6 +307,42 @@ claude plugin update java-seedworks@java-seedworks
 Claude Code keeps the cached GitHub installation when the plugin version is
 unchanged, even if new commits are available. For existing generated services,
 follow the [manual upgrade guide](docs/adoption/upgrading-generated-services.md).
+
+## Google Antigravity plugin
+
+The experimental Google Antigravity adapter uses the root `plugin.json`,
+`skills/generate-service`, generator, and packaged assets directly. It supports
+the same three generation choices and support boundaries above; ordinary API
+output adds no runtime AI. Antigravity reads `name`, `version`, `description`,
+`author`, and `repository` from `plugin.json` and ignores Codex-only keys.
+
+Install directly from GitHub with the Antigravity CLI (`agy`):
+
+```bash
+agy plugin install https://github.com/dtkmn/java-seedworks
+agy plugin list
+```
+
+For local testing before pushing, prepare a new package with
+`./scripts/package-plugin.sh /tmp/java-seedworks-plugin` as described above,
+then copy or validate it in an isolated workspace:
+
+```bash
+agy plugin validate --strict /tmp/java-seedworks-plugin
+```
+
+In a new conversation, ask Antigravity to use `generate-service` with a new
+destination outside the plugin directory. Packaging preserves `STARTER_SOURCE`;
+if Git metadata and `STARTER_SOURCE` are both absent, pass `--source-commit`
+explicitly or report source provenance as `unknown`.
+
+*Validation note:* Verified with Antigravity CLI `1.6.1` (`agy plugin validate --strict`
+passed with 0 errors and 0 warnings on the checkout, packaged directory, and
+GitHub URL; isolated GitHub and local-package install, `init-service.sh --plugin`
+generation with `v1.1.0` clean provenance from GitHub, and uninstall all passed)
+and the live Antigravity App plugin loader (`hub-2.42.0`). The existing
+`.agents/plugins/marketplace.json` catalog uses Codex's local-source format and
+is not used for Antigravity installation.
 
 ## Variants
 

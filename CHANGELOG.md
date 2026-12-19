@@ -6,6 +6,9 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 
 ## [Unreleased]
 
+### Added
+- README documentation for Google Antigravity plugin installation (`plugin.json` and `skills/generate-service`), verified with Antigravity CLI `1.6.1` and App `hub-2.42.0`
+
 ### Changed
 - Override `r2dbc-postgresql` to `1.1.4.RELEASE` in the WebFlux/R2DBC starter and remove the temporary `scram-client` 3.4 constraint (driver now ships SCRAM 3.4 directly for CVE-2026-53712)
 
