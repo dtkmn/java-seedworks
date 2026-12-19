@@ -7,6 +7,7 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 ## [Unreleased]
 
 ### Added
+- Generated `AGENTS.md` guide in `mvc-jpa`, `webflux-r2dbc`, and experimental `mvc-jpa --purpose ai` services summarizing layout, conventions, guardrails, and verification commands for coding agents
 - README documentation for Google Antigravity plugin installation (`plugin.json` and `skills/generate-service`), verified with Antigravity CLI `1.6.1` and App `hub-2.42.0`
 
 ### Changed

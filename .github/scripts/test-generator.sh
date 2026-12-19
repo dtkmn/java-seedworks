@@ -50,6 +50,11 @@ for output in default api webflux; do
   grep -Fxq -- '- Purpose: api' "$trial_dir/$output/STARTER.md"
   grep -Fxq -- '- MCP: off' "$trial_dir/$output/STARTER.md"
   grep -Fxq -- '- Model integration: none' "$trial_dir/$output/STARTER.md"
+  [[ -f "$trial_dir/$output/AGENTS.md" ]]
+  if grep -Eq '__[A-Z_]+__' "$trial_dir/$output/AGENTS.md"; then
+    echo "API AGENTS.md contains unresolved text placeholders: $output" >&2
+    exit 1
+  fi
   [[ ! -e "$trial_dir/$output/gradle/ai.gradle" ]]
   [[ ! -e "$trial_dir/$output/src/main/resources/application-ai.yaml" ]]
   if grep -REq 'org\.springframework\.ai|PILOT_CALLER_[AB]_TOKEN|OLLAMA_' \
@@ -64,6 +69,7 @@ done
 diff -r "$trial_dir/ai" "$trial_dir/ai-repeat" >/dev/null
 grep -Fxq -- '- Purpose: ai' "$trial_dir/ai/STARTER.md"
 grep -Fxq -- '- Model integration: ollama' "$trial_dir/ai/STARTER.md"
+[[ -f "$trial_dir/ai/AGENTS.md" ]]
 [[ -f "$trial_dir/ai/gradle/ai.gradle" ]]
 [[ -f "$trial_dir/ai/src/main/resources/application-ai.yaml" ]]
 [[ ! -e "$trial_dir/ai/deploy/helm" && ! -e "$trial_dir/ai/.env" ]]
