@@ -6,6 +6,8 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-19
+
 ### Added
 - Claude Code plugin installation and a namespaced generation skill using the same generator, templates and package as Codex and the manual CLI
 - Experimental `--purpose ai` generation for MVC/JPA, with an opt-in Ollama classifier, owner-scoped order lookups, local authentication fixtures and host/Compose checks
@@ -16,7 +18,9 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 
 ### Changed
 - Upgrade templates and examples to Spring Boot 4.2.1 and remove redundant Jackson, Tomcat, and OpenTelemetry version overrides
+- Upgrade the Gradle wrapper and Docker builder images to 9.9.3 and the CycloneDX BOM plugin to 3.6.1
 - Upgrade Spring AI to 2.1.1 in the experimental MVC/JPA AI starter and the AI/MCP example
+- Refactor MVC exception handling with `BaseApiExceptionHandler` and enhanced error logging
 - Preserve the request path in problem responses by setting `ProblemDetail.instance` explicitly
 - Use Spring Boot's managed Testcontainers 2 modules for WebFlux PostgreSQL integration tests
 - Rename the project to Java Seedworks (`dtkmn/java-seedworks`) and update active repository, generator and plugin references; retain existing Spring variant and Helm chart identifiers
@@ -29,6 +33,7 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 - Upgrade the WebFlux starter's PostgreSQL SCRAM libraries to 3.4 for TLS channel binding (CVE-2026-53712)
 - Remove unnecessary global CSRF disabling from experimental MVC AI services, retaining Spring Security's default protection and Bearer-request exemption
 - Remove outdated PostgreSQL JDBC overrides so both variants use Spring Boot's patched 42.7.15 driver (CVE-2026-54291)
+- Constrain `lz4-java` to 1.15.0 in Kafka examples for security advisories
 
 ## [1.0.0] - 2026-09-24
 
