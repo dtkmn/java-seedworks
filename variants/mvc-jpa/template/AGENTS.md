@@ -21,5 +21,5 @@ Java 21 + Spring Boot 4.2.x **Spring MVC + JPA** service generated from Java See
 - Verify (tests + Testcontainers + JaCoCo + SBOM): `./gradlew check`
 - Package JAR: `./gradlew bootJar` (`build/libs/app.jar`)
 - Focused test: `./gradlew test --tests '*CustomerApiIntegrationTest'`
-- Local dev: `cp .env.example .env && ./gradlew bootRun`
+- On first setup, run `[ -e .env ] || cp .env.example .env`. Start the service with `./gradlew bootRun`.
 - **Caution:** `scripts/dev-smoke-test.sh` and `scripts/smoke-test.sh` run `docker compose down -v` and delete local database volumes; run them only from a disposable copy.

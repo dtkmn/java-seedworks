@@ -106,7 +106,7 @@ cd java-seedworks
   --artifact-id customer-profile \
   --package-name tech.company.platform.customerprofile
 cd generated/customer-profile
-cp .env.example .env
+[ -e .env ] || cp .env.example .env
 ./gradlew bootRun
 ```
 

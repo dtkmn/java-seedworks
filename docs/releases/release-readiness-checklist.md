@@ -10,7 +10,7 @@ Record the release decision and validation summary in a release tracking issue, 
 
 - `CHANGELOG.md` describes the planned release scope.
 - Both variants have accepted generated-service trial results, from local validation or service adoption.
-- Repository Validation, Starter Validation, and CodeQL are green on `dev`.
+- Contract Validation, Repository Validation, Starter Validation, and CodeQL are green on `dev`.
 - `main` is reserved for stabilized release promotions only.
 - Blocking findings are fixed; accepted limitations and known dependency advisories are recorded with their scope and follow-up.
 
@@ -67,7 +67,7 @@ done
 
 1. Add the dated release section to `CHANGELOG.md` on `dev`, retaining `Unreleased` for future changes, and confirm the preparation commit passes CI.
 2. Promote the release candidate from `dev` to `main` through a reviewed pull request.
-3. Verify Repository Validation, Starter Validation, and CodeQL on the merged `main` commit.
+3. Verify Contract Validation, Repository Validation, Starter Validation, and CodeQL on the merged `main` commit.
 4. Create and push the annotated tag from the `main` commit:
 
 ```bash

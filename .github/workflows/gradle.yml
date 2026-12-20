@@ -89,15 +89,6 @@ jobs:
           ' "$snapshot" > "$prepared"
           gh api --method POST "repos/$GITHUB_REPOSITORY/dependency-graph/snapshots" --input "$prepared"
 
-  repository-checks:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Validate repository layout and starter contracts
-        run: ./.github/scripts/validate-repository.sh
-
   example-builds:
     runs-on: ubuntu-latest
     strategy:
