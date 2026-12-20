@@ -30,7 +30,7 @@ on its first run. Bash and `curl` are also required for the smoke scripts.
 On first setup, copy the local database configuration:
 
 ```bash
-cp .env.example .env
+[ -e .env ] || cp .env.example .env
 ```
 
 Keep `.env` local; it is ignored by Git. Start the application in the foreground:
@@ -112,8 +112,9 @@ docker compose -f docker-compose.yml --env-file .env up --build
 ```
 
 Press Ctrl-C to stop the containers and keep local data. Restart with the same
-command. Default host ports are `__APP_PORT__` for the app, `__MANAGEMENT_PORT__` for management, and
-`5432` for PostgreSQL. Override `APP_HOST_PORT`, `MANAGEMENT_HOST_PORT`, or
+command. By default, Compose maps host ports `8080` and `8081` to the app and
+management ports inside the container (`__APP_PORT__` and `__MANAGEMENT_PORT__`, respectively).
+PostgreSQL uses host port `5432`. Override `APP_HOST_PORT`, `MANAGEMENT_HOST_PORT`, or
 `POSTGRES_EXPORT_PORT` in `.env` if those ports are already in use locally.
 
 ## HTTP API
