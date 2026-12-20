@@ -1,0 +1,22 @@
+name: Contract Validation
+
+permissions:
+  contents: read
+
+# LICENSE and Markdown files are required inputs even when builds are skipped.
+on:
+  push:
+    branches: ["main", "dev"]
+    tags: ["v*"]
+  pull_request:
+    branches: ["main", "dev"]
+
+jobs:
+  repository-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Validate repository layout and starter contracts
+        run: ./.github/scripts/validate-repository.sh
+      - name: Check generator selection and omission contracts
+        run: ./.github/scripts/test-generator.sh
