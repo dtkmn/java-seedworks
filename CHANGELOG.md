@@ -11,6 +11,7 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 - README documentation for Google Antigravity plugin installation (`plugin.json` and `skills/generate-service`), verified with Antigravity CLI `1.6.1` and App `hub-2.42.0`
 
 ### Changed
+- Upgrade the Gradle wrapper and Docker builder images to 9.9.4
 - Add a Quickstart table to `README.md`, fold plugin maintainer notes into `<details>`, print setup commands after generation, and include a first-resource checklist in API READMEs
 - Preserve existing `.env` files in API setup instructions and distinguish Compose host ports from generated application ports
 - Override `r2dbc-postgresql` to `1.1.4.RELEASE` in the WebFlux/R2DBC starter and remove the temporary `scram-client` 3.4 constraint (driver now ships SCRAM 3.4 directly for CVE-2026-53712)

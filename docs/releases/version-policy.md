@@ -6,13 +6,13 @@ This document keeps the starter from drifting into accidental legacy. Dependency
 
 ## Current Baseline
 
-Updated December 19, 2026.
+Updated December 20, 2026.
 
 | Layer | Default | Status |
 | --- | --- | --- |
 | Java | 21 | Stable starter baseline |
 | Spring Boot | 4.2.1 | Stable starter baseline |
-| Gradle | 9.9.3 | Current wrapper and Docker builder baseline |
+| Gradle | 9.9.4 | Current wrapper and Docker builder baseline |
 | PostgreSQL | 17 | Local and integration-test baseline |
 | Runtime image | Distroless Java 21 on Debian 13 | Digest-pinned, non-root baseline |
 | Spring AI | 2.1.1 | Experimental (`--purpose ai` and `examples/ai-mcp` only; outside the `--purpose api` contract) |
@@ -22,7 +22,7 @@ References:
 
 - [Spring Boot 4.2.1 release](https://github.com/spring-projects/spring-boot/releases/tag/v4.2.1)
 - Oracle announced Java 25 on September 16, 2025 with long-term support: https://www.oracle.com/news/announcement/oracle-releases-java-25-2025-09-16
-- Gradle 9.9.3 release notes: https://docs.gradle.org/9.9.3/release-notes.html
+- Gradle 9.9.4 release notes: https://docs.gradle.org/9.9.4/release-notes.html
 
 ## Baseline Rules
 
