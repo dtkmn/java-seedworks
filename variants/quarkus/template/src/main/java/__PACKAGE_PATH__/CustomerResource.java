@@ -8,24 +8,36 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.HttpMethod;
 import jakarta.ws.rs.NotFoundException;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
 import jakarta.ws.rs.Produces;
+import jakarta.ws.rs.container.ContainerRequestContext;
+import jakarta.ws.rs.container.ContainerResponseContext;
 import jakarta.ws.rs.core.Context;
+import jakarta.ws.rs.core.HttpHeaders;
 import jakarta.ws.rs.core.MediaType;
+import jakarta.ws.rs.core.PathSegment;
 import jakarta.ws.rs.core.UriInfo;
+import java.util.Arrays;
 import java.util.List;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponseSchema;
 import org.jboss.resteasy.reactive.RestResponse;
+import org.jboss.resteasy.reactive.server.ServerResponseFilter;
 
-@Path("/api/v1/customers")
+@Path(CustomerResource.PATH)
 @Produces(MediaType.APPLICATION_JSON)
 public class CustomerResource {
+
+    static final String PATH = "/api/v1/customers";
+    private static final List<String> COLLECTION = Arrays.stream(PATH.split("/"))
+        .filter(segment -> !segment.isEmpty())
+        .toList();
 
     public record CreateCustomer(
         @NotBlank @Size(max = 255) String firstName,
@@ -75,5 +87,21 @@ public class CustomerResource {
             .create(RestResponse.Status.CREATED, CustomerResponse.from(customer))
             .location(uri.getAbsolutePathBuilder().path(customer.id.toString()).build())
             .build();
+    }
+
+    // Quarkus REST 4.0.2.1 omits Allow on 405 and lists the whole class for OPTIONS.
+    @ServerResponseFilter
+    void advertiseCustomerMethods(ContainerRequestContext request, ContainerResponseContext response) {
+        boolean options = response.getStatus() == 200 && HttpMethod.OPTIONS.equals(request.getMethod());
+        if (response.getStatus() != 405 && !options) {
+            return;
+        }
+
+        var path = request.getUriInfo().getPathSegments().stream().map(PathSegment::getPath).toList();
+        if (path.equals(COLLECTION)) {
+            response.getHeaders().putSingle(HttpHeaders.ALLOW, "GET, HEAD, OPTIONS, POST");
+        } else if (!path.isEmpty() && path.subList(0, path.size() - 1).equals(COLLECTION)) {
+            response.getHeaders().putSingle(HttpHeaders.ALLOW, "GET, HEAD, OPTIONS");
+        }
     }
 }

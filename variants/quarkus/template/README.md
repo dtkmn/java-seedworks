@@ -28,7 +28,9 @@ curl -fsS "$api"
 Creation returns HTTP 201 and a `Location` header. GET that URL to retrieve
 the new customer. Both names must be nonblank and at most 255 characters.
 Invalid bodies return 400 and absent customers return 404 with
-`application/problem+json`. The sample API is unauthenticated.
+`application/problem+json`. Unsupported methods return 405. Both 405 and
+`OPTIONS` responses list the route's supported methods in `Allow`. Only the
+collection accepts `POST`. The sample API is unauthenticated.
 
 Check the management interface separately from the public API.
 
@@ -93,19 +95,34 @@ Adapt the image and PostgreSQL host and database to your environment. Supply
 `QUARKUS_DATASOURCE_USERNAME` and `QUARKUS_DATASOURCE_PASSWORD` through the
 Kubernetes Secret named `__ARTIFACT_ID__-db` in the target namespace.
 
+On shutdown, the API waits up to 10 seconds for active HTTP requests to finish.
+To adjust the timeout, set `QUARKUS_SHUTDOWN_TIMEOUT` in the chart's `env` map.
+Leave enough time for the JVM to exit within the pod's termination grace period.
+
+Preview the manifests locally.
+
 ```bash
 chart=deploy/helm/spring-service-starter
 helm lint "$chart" -f deploy/helm/values-dev.yaml
 helm template __ARTIFACT_ID__ "$chart" -f deploy/helm/values-dev.yaml
 ```
 
-Review the rendered resources, access controls and credentials before deploying.
+After reviewing the values, Secret and current Kubernetes context, deploy to the
+target namespace and wait for the pods to become ready.
+
+```bash
+helm upgrade --install __ARTIFACT_ID__ "$chart" -f deploy/helm/values-dev.yaml --wait
+kubectl get pods -l app.kubernetes.io/instance=__ARTIFACT_ID__
+```
+
 See [SUPPORT.md](SUPPORT.md) for scope and [RELEASING.md](RELEASING.md) for delivery.
 
 ## Adapt the service
 
 Start in the `__PACKAGE_NAME__` package. `CustomerResource` defines the HTTP
 contract, `CustomerProblems` maps errors, and `CustomerRepository` provides
-Panache queries for the `Customer` entity. Add schema changes as new migrations
-in `src/main/resources/db/migration/`. Update `CustomerResourceTest` to cover
+Panache queries for the `Customer` entity. When changing routes, update the
+`Allow` headers in `CustomerResource.advertiseCustomerMethods` too. Add schema
+changes as new migrations in `src/main/resources/db/migration/`.
+Update `CustomerResourceTest` to cover
 each change. `CustomerResourceIT` reruns the same cases against the packaged app.

@@ -5,6 +5,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.response.Response;
 import io.restassured.response.ValidatableResponse;
 import java.net.URI;
+import java.util.Arrays;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -12,7 +13,9 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import static io.restassured.RestAssured.given;
 import static io.restassured.http.ContentType.JSON;
+import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.blankOrNullString;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.equalTo;
@@ -46,6 +49,20 @@ public class CustomerResourceTest {
         given().get(CUSTOMERS).then()
             .statusCode(200).contentType(JSON)
             .body("$", hasItem(Map.of("id", 1, "firstName", "John", "lastName", "Doe")));
+    }
+
+    @Test
+    public void advertisesPostOnTheCustomerCollection() {
+        assertAllowed(given().put(CUSTOMERS), 405, "GET", "HEAD", "OPTIONS", "POST");
+        assertAllowed(given().options(CUSTOMERS), 200, "GET", "HEAD", "OPTIONS", "POST");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"1", "a%2Fb"})
+    public void advertisesReadOnlyMethodsOnIndividualCustomers(String id) {
+        String path = CUSTOMERS + "/" + id;
+        assertAllowed(given().urlEncodingEnabled(false).post(path), 405, "GET", "HEAD", "OPTIONS");
+        assertAllowed(given().urlEncodingEnabled(false).options(path), 200, "GET", "HEAD", "OPTIONS");
     }
 
     @Test
@@ -99,6 +116,14 @@ public class CustomerResourceTest {
         problem(response, 404, "Not Found", path)
             .body("detail", equalTo("Customer not found"))
             .body("$", not(hasKey("errors")));
+    }
+
+    private static void assertAllowed(Response response, int status, String... methods) {
+        response.then().statusCode(status);
+        var allowed = response.headers().getValues("Allow").stream()
+            .flatMap(value -> Arrays.stream(value.split(",\\s*")))
+            .toList();
+        assertThat(allowed, containsInAnyOrder(methods));
     }
 
     private static ValidatableResponse problem(Response response, int status, String title, String path) {
