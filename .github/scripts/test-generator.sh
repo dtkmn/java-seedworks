@@ -13,27 +13,43 @@ tar -C "$repo_root" \
   --exclude='.git' --exclude='.env' --exclude='*.log' --exclude='*.iml' --exclude='.DS_Store' \
   -cf - scripts/init-service.sh scripts/starter-provenance.sh scripts/package-plugin.sh \
   plugin.json .agents/plugins/marketplace.json .claude-plugin/plugin.json .claude-plugin/marketplace.json \
-  skills/generate-service variants/mvc-jpa/template variants/webflux-r2dbc/template \
-  variants/mvc-jpa/ai gradlew gradlew.bat gradle/wrapper LICENSE deploy/helm/spring-service-starter \
+  skills/generate-service variants/mvc-jpa/template variants/webflux-r2dbc/template variants/quarkus/template \
+  variants/mvc-jpa/ai variants/quarkus/ai gradlew gradlew.bat gradle/wrapper LICENSE deploy/helm/spring-service-starter \
   | tar -C "$source_dir" -xf -
 
 generator="$source_dir/scripts/init-service.sh"
 coordinates=(--service-name contract-service --group-id tech.example \
   --artifact-id contract-service --package-name tech.example.contract)
 common=(--variant mvc-jpa "${coordinates[@]}")
+quarkus_args=(--variant quarkus --service-name contract-service --group-id tech.example \
+  --artifact-id contract-api --package-name tech.example.contract --app-port 8182 --management-port 9182)
 
 # A binary contains a replacement token deliberately; preserving its bytes is the contract.
 template="$source_dir/variants/mvc-jpa/template"
+quarkus_template="$source_dir/variants/quarkus/template"
+quarkus_ai="$source_dir/variants/quarkus/ai"
 printf '\000__SERVICE_NAME__\377\n' > "$template/contract-binary.bin"
-mkdir -p "$template/.gradle" "$template/build" "$template/out" "$template/.idea"
-for path in .env .gradle/cache build/classes out/classes .idea/workspace.xml private.log; do
-  printf 'disposable exclusion fixture\n' > "$template/$path"
+for fixture in "$template" "$quarkus_template" "$quarkus_ai"; do
+  mkdir -p "$fixture/.gradle" "$fixture/build" "$fixture/out" "$fixture/.idea"
+  for path in .env .env.local .gradle/cache build/classes out/classes .idea/workspace.xml private.log; do
+    printf 'disposable exclusion fixture\n' > "$fixture/$path"
+  done
 done
 
+assert_no_local_assets() {
+  local path
+  for path in .env .env.local .gradle build out .idea private.log; do
+    [[ ! -e "$1/$path" ]] || { echo "Excluded asset copied: $1/$path" >&2; exit 1; }
+  done
+}
+
+"$generator" "${coordinates[@]}" --output-dir "$trial_dir/implicit-mvc" >/dev/null
 "$generator" "${common[@]}" --output-dir "$trial_dir/default" >/dev/null
 "$generator" "${common[@]}" --purpose api --output-dir "$trial_dir/api" >/dev/null
 "$generator" --variant webflux-r2dbc "${coordinates[@]}" --purpose api --output-dir "$trial_dir/webflux" >/dev/null
+diff -r "$trial_dir/implicit-mvc" "$trial_dir/default" >/dev/null
 diff -r -x STARTER.md "$trial_dir/default" "$trial_dir/api" >/dev/null
+grep -Fxq -- '- Variant: mvc-jpa' "$trial_dir/default/STARTER.md"
 cmp "$template/contract-binary.bin" "$trial_dir/default/contract-binary.bin"
 if "$generator" "${common[@]}" --purpose ai --output-dir "$trial_dir/default" >"$trial_dir/rejection.log" 2>&1; then
   echo "Generator overwrote an existing application directory" >&2
@@ -41,11 +57,43 @@ if "$generator" "${common[@]}" --purpose ai --output-dir "$trial_dir/default" >"
 fi
 [[ ! -e "$trial_dir/default/gradle/ai.gradle" ]]
 cmp "$template/contract-binary.bin" "$trial_dir/default/contract-binary.bin"
-for path in .env .gradle build out .idea private.log; do
-  [[ ! -e "$trial_dir/default/$path" ]] || { echo "Excluded asset copied: $path" >&2; exit 1; }
-done
+assert_no_local_assets "$trial_dir/default"
 
-for output in default api webflux; do
+quarkus="$trial_dir/quarkus"
+"$generator" "${quarkus_args[@]}" --output-dir "$quarkus" >"$trial_dir/quarkus.log"
+"$generator" "${quarkus_args[@]}" --purpose api --output-dir "$trial_dir/quarkus-api" >/dev/null
+diff -r "$quarkus" "$trial_dir/quarkus-api" >/dev/null
+assert_no_local_assets "$quarkus"
+grep -Fxq -- '- Variant: quarkus' "$quarkus/STARTER.md"
+grep -Fq 'contract-service' "$quarkus/README.md"
+grep -Fq "group = 'tech.example'" "$quarkus/build.gradle"
+grep -Fq 'io.quarkus:quarkus-rest-jackson' "$quarkus/build.gradle"
+grep -Fq "rootProject.name = 'contract-api'" "$quarkus/settings.gradle"
+for source in main:CustomerResource test:CustomerResourceTest integrationTest:CustomerResourceIT; do
+  grep -Fxq 'package tech.example.contract;' "$quarkus/src/${source%:*}/java/tech/example/contract/${source#*:}.java"
+done
+properties="$quarkus/src/main/resources/application.properties"
+grep -Fxq 'quarkus.application.name=contract-api' "$properties"
+grep -Fxq 'quarkus.http.port=8182' "$properties"
+grep -Fxq 'quarkus.management.port=9182' "$properties"
+grep -Fxq 'EXPOSE 8182 9182' "$quarkus/Dockerfile"
+[[ -f "$quarkus/gradle.properties" && -f "$quarkus/deploy/helm/spring-service-starter/Chart.yaml" ]]
+grep -Fq 'POSTGRES_DB: "contract-api"' "$quarkus/docker-compose.yml"
+for profile in dev staging prod; do
+  grep -Fxq 'framework: quarkus' "$quarkus/deploy/helm/values-$profile.yaml"
+  grep -Fq 'database: "contract-api"' "$quarkus/deploy/helm/values-$profile.yaml"
+done
+grep -Fq 'port: 8182' "$quarkus/deploy/helm/values-dev.yaml"
+grep -Fq 'port: 9182' "$quarkus/deploy/helm/values-dev.yaml"
+if grep -RIqE '__[A-Z_]+__|org\.springframework|bootRun' "$quarkus" "$trial_dir/quarkus.log"; then
+  echo "Quarkus output contains unresolved placeholders, Spring dependencies or bootRun" >&2
+  exit 1
+fi
+
+for output in default api webflux quarkus; do
+  framework=spring-boot
+  [[ "$output" != quarkus ]] || framework=quarkus
+  grep -Fxq -- "- Framework: $framework" "$trial_dir/$output/STARTER.md"
   grep -Fxq -- '- Generation contract: 2' "$trial_dir/$output/STARTER.md"
   grep -Fxq -- '- Purpose: api' "$trial_dir/$output/STARTER.md"
   grep -Fxq -- '- MCP: off' "$trial_dir/$output/STARTER.md"
@@ -57,7 +105,7 @@ for output in default api webflux; do
   fi
   [[ ! -e "$trial_dir/$output/gradle/ai.gradle" ]]
   [[ ! -e "$trial_dir/$output/src/main/resources/application-ai.yaml" ]]
-  if grep -REq 'org\.springframework\.ai|PILOT_CALLER_[AB]_TOKEN|OLLAMA_' \
+  if grep -REq 'org\.springframework\.ai|langchain4j|PILOT_CALLER_[AB]_TOKEN|OLLAMA_' \
       "$trial_dir/$output/build.gradle" "$trial_dir/$output/src" "$trial_dir/$output/.env.example"; then
     echo "Ordinary API output includes AI dependencies, configuration or credentials" >&2
     exit 1
@@ -65,25 +113,53 @@ for output in default api webflux; do
 done
 
 "$generator" "${common[@]}" --purpose ai --output-dir "$trial_dir/ai" >/dev/null
-"$generator" "${common[@]}" --purpose ai --output-dir "$trial_dir/ai-repeat" >/dev/null
+"$generator" "${coordinates[@]}" --purpose ai --output-dir "$trial_dir/ai-repeat" >/dev/null
 diff -r "$trial_dir/ai" "$trial_dir/ai-repeat" >/dev/null
-grep -Fxq -- '- Purpose: ai' "$trial_dir/ai/STARTER.md"
-grep -Fxq -- '- Model integration: ollama' "$trial_dir/ai/STARTER.md"
-[[ -f "$trial_dir/ai/AGENTS.md" ]]
-[[ -f "$trial_dir/ai/gradle/ai.gradle" ]]
+qai="$trial_dir/quarkus-ai"
+"$generator" "${quarkus_args[@]}" --purpose ai --output-dir "$qai" >"$trial_dir/quarkus-ai.log"
+for output in "$trial_dir/ai" "$qai"; do
+  framework=spring-boot
+  [[ "$output" != "$qai" ]] || framework=quarkus
+  grep -Fxq -- "- Framework: $framework" "$output/STARTER.md"
+  grep -Fxq -- '- Generation contract: 2' "$output/STARTER.md"
+  grep -Fxq -- '- Purpose: ai' "$output/STARTER.md"
+  grep -Fxq -- '- MCP: off' "$output/STARTER.md"
+  grep -Fxq -- '- Model integration: ollama' "$output/STARTER.md"
+  [[ -f "$output/AGENTS.md" && -f "$output/gradle/ai.gradle" ]]
+  [[ ! -e "$output/deploy" ]]
+  [[ -z "$(find "$output/src" -type f -iname '*customer*' -print -quit)" ]]
+  assert_no_local_assets "$output"
+  if grep -RIqE '__[A-Z_]+__' "$output"; then
+    echo "AI output contains unresolved text placeholders: $output" >&2
+    exit 1
+  fi
+done
 [[ -f "$trial_dir/ai/src/main/resources/application-ai.yaml" ]]
-[[ ! -e "$trial_dir/ai/deploy/helm" && ! -e "$trial_dir/ai/.env" ]]
-[[ -z "$(find "$trial_dir/ai/src" -type f -name '*Customer*' -print -quit)" ]]
-if grep -RIqE '__[A-Z_]+__' "$trial_dir/ai"; then
-  echo "AI output contains unresolved text placeholders" >&2
+grep -Fq 'org.springframework.ai:spring-ai-starter-model-ollama' "$trial_dir/ai/gradle/ai.gradle"
+grep -Fxq -- '- Variant: quarkus' "$qai/STARTER.md"
+grep -Fq 'io.quarkiverse.langchain4j:quarkus-langchain4j-ollama' "$qai/gradle/ai.gradle"
+grep -Fq 'gradle/ai.gradle' "$qai/build.gradle"
+grep -Fq 'gradle/ai.gradle' "$qai/Dockerfile"
+for source in main:OrderClassifier test:OrderSupportTest integrationTest:OrderSupportIT; do
+  grep -Fxq 'package tech.example.contract;' "$qai/src/${source%:*}/java/tech/example/contract/${source#*:}.java"
+done
+properties="$qai/src/main/resources/application.properties"
+grep -Fxq 'quarkus.application.name=contract-api' "$properties"
+grep -Fxq 'quarkus.http.port=8182' "$properties"
+grep -Fxq 'quarkus.management.port=9182' "$properties"
+grep -Fxq 'pilot.ai.enabled=false' "$properties"
+diff -r "$trial_dir/ai/src/main/resources/db/migration" "$qai/src/main/resources/db/migration"
+if grep -RIqE 'org\.springframework|bootRun|quarkus-hibernate-(orm-panache|validator)' \
+    "$qai/build.gradle" "$qai/gradle/ai.gradle" "$qai/src" "$trial_dir/quarkus-ai.log"; then
+  echo "Quarkus AI output contains Spring or customer API dependencies" >&2
   exit 1
 fi
 
 expect_rejected() {
   local case_name=$1
   shift
-  local destination="$trial_dir/rejected-$case_name"
-  if "$generator" "${common[@]}" --output-dir "$destination" "$@" >"$trial_dir/rejection.log" 2>&1; then
+  local destination="$trial_dir/rejected-$case_name/service"
+  if "$generator" "${coordinates[@]}" --output-dir "$destination" "$@" >"$trial_dir/rejection.log" 2>&1; then
     echo "Invalid generation unexpectedly succeeded: $case_name" >&2
     exit 1
   fi
@@ -97,8 +173,10 @@ expect_rejected malformed-source-commit --source-commit main
 expect_rejected short-source-commit --source-commit deadbeef
 expect_rejected unsupported-purpose --purpose agent
 expect_rejected unsupported-mcp --mcp on
-expect_rejected unsupported-variant --variant quarkus
+expect_rejected unsupported-variant --variant unknown
 expect_rejected unsupported-ai-variant --variant webflux-r2dbc --purpose ai
+# Invalid selections must fail before even the parent directory is created.
+[[ ! -e "$trial_dir/rejected-unsupported-variant" && ! -e "$trial_dir/rejected-unsupported-ai-variant" ]]
 expect_rejected package --package-name tech.example.invalid-package
 expect_rejected keyword --package-name tech.example.class
 expect_rejected artifact --artifact-id '../outside'
@@ -143,6 +221,16 @@ mv "$trial_dir/helpers.saved" "$source_dir/deploy/helm/spring-service-starter/te
 mv "$source_dir/LICENSE" "$source_dir/LICENSE.saved"
 expect_rejected missing-license
 mv "$source_dir/LICENSE.saved" "$source_dir/LICENSE"
+quarkus_resource="$quarkus_template/src/main/java/__PACKAGE_PATH__/CustomerResource.java"
+mv "$quarkus_resource" "$trial_dir/resource.saved"
+expect_rejected missing-quarkus-asset --variant quarkus
+[[ ! -e "$trial_dir/rejected-missing-quarkus-asset" ]]
+mv "$trial_dir/resource.saved" "$quarkus_resource"
+classifier="$quarkus_ai/src/main/java/__PACKAGE_PATH__/OrderClassifier.java"
+mv "$classifier" "$trial_dir/classifier.saved"
+expect_rejected missing-quarkus-ai-asset --variant quarkus --purpose ai
+[[ ! -e "$trial_dir/rejected-missing-quarkus-ai-asset" ]]
+mv "$trial_dir/classifier.saved" "$classifier"
 shared_handler="$template/src/main/java/__PACKAGE_PATH__/web/BaseApiExceptionHandler.java"
 mv "$shared_handler" "$trial_dir/handler.saved"
 expect_rejected missing-mvc-handler --purpose ai
@@ -174,12 +262,16 @@ bash "$source_dir/scripts/package-plugin.sh" "$package_dir" >/dev/null
 cmp "$source_dir/.agents/plugins/marketplace.json" "$package_dir/.agents/plugins/marketplace.json"
 cmp "$source_dir/.claude-plugin/plugin.json" "$package_dir/.claude-plugin/plugin.json"
 cmp "$source_dir/.claude-plugin/marketplace.json" "$package_dir/.claude-plugin/marketplace.json"
-[[ ! -e "$package_dir/.git" && ! -e "$package_dir/variants/mvc-jpa/template/.env" ]]
+[[ ! -e "$package_dir/.git" ]]
+assert_no_local_assets "$package_dir/variants/mvc-jpa/template"
+assert_no_local_assets "$package_dir/variants/quarkus/template"
+assert_no_local_assets "$package_dir/variants/quarkus/ai"
 grep -Fxq "commit=$fixture_commit" "$package_dir/STARTER_SOURCE"
 grep -Fxq 'version=v9.8.7' "$package_dir/STARTER_SOURCE"
 grep -Fxq 'worktree=clean' "$package_dir/STARTER_SOURCE"
 mkdir "$trial_dir/unrelated"
-for selection in mvc-jpa:api webflux-r2dbc:api mvc-jpa:ai; do
+selections=(mvc-jpa:api webflux-r2dbc:api mvc-jpa:ai quarkus:api quarkus:ai)
+for selection in "${selections[@]}"; do
   variant=${selection%:*}
   purpose=${selection#*:}
   manual="$trial_dir/manual-$variant-$purpose"
@@ -192,10 +284,12 @@ for selection in mvc-jpa:api webflux-r2dbc:api mvc-jpa:ai; do
   grep -Fq 'https://github.com/dtkmn/java-seedworks/blob/main/docs/adoption/upgrading-generated-services.md' "$packaged/STARTER.md"
   grep -Fxq -- "- Source commit: $fixture_commit" "$packaged/STARTER.md"
 done
+bash "$package_dir/scripts/init-service.sh" --plugin "${coordinates[@]}" --output-dir "$trial_dir/packaged-default" >/dev/null
+diff -r "$trial_dir/manual-mvc-jpa-api" "$trial_dir/packaged-default" >/dev/null
 
 # Git-backed installations retain Git metadata instead of a packaged stamp.
 # Plugin mode must still protect that installation, without changing the normal
-# checkout workflow. All three plugin outputs must match the canonical CLI.
+# checkout workflow. All plugin outputs must match the canonical CLI.
 matching="$trial_dir/matching-source-commit"
 bash "$generator" "${common[@]}" --source-commit "$fixture_commit" --output-dir "$matching" >/dev/null
 diff -r "$trial_dir/manual-mvc-jpa-api" "$matching" >/dev/null
@@ -207,7 +301,7 @@ if bash "$package_dir/scripts/init-service.sh" "${common[@]}" --source-commit "$
 fi
 [[ ! -e "$trial_dir/conflicting-package-commit" ]]
 
-for selection in mvc-jpa:api webflux-r2dbc:api mvc-jpa:ai; do
+for selection in "${selections[@]}"; do
   variant=${selection%:*}
   purpose=${selection#*:}
   git_plugin="$trial_dir/git-plugin-$variant-$purpose"
