@@ -13,6 +13,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -20,6 +21,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Testcontainers
 class CustomerApiIntegrationTest {
+
+    private static final String CUSTOMERS = "/api/v1/customers";
 
     @Container
     @ServiceConnection
@@ -30,34 +33,54 @@ class CustomerApiIntegrationTest {
 
     @Test
     void shouldReturnSeededCustomer() throws Exception {
-        mockMvc.perform(get("/api/v1/customers"))
+        mockMvc.perform(get(CUSTOMERS))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].firstName").value("John"))
-            .andExpect(jsonPath("$[0].lastName").value("Doe"));
+            .andExpect(jsonPath("$[?(@.firstName == 'John' && @.lastName == 'Doe')]").isNotEmpty());
+    }
+
+    @Test
+    void shouldCreateCustomerAtTheNameLengthLimit() throws Exception {
+        String lastName = "D".repeat(255);
+        mockMvc.perform(post(CUSTOMERS)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"firstName":"Jane","lastName":"%s"}
+                    """.formatted(lastName)))
+            .andExpect(status().isCreated())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+            .andExpect(jsonPath("$.id").isNumber())
+            .andExpect(jsonPath("$.firstName").value("Jane"))
+            .andExpect(jsonPath("$.lastName").value(lastName));
     }
 
     @Test
     void shouldReturnNotFoundErrorEnvelope() throws Exception {
-        mockMvc.perform(get("/api/v1/customers/999"))
+        mockMvc.perform(get(CUSTOMERS + "/999?details=true"))
             .andExpect(status().isNotFound())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("about:blank"))
             .andExpect(jsonPath("$.title").value("Not Found"))
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.detail").value("Customer not found"))
-            .andExpect(jsonPath("$.instance").value("/api/v1/customers/999"));
+            .andExpect(jsonPath("$.instance").value(CUSTOMERS + "/999"))
+            .andExpect(jsonPath("$.errors").doesNotExist());
     }
 
     @Test
-    void shouldReturnValidationProblemDetails() throws Exception {
-        mockMvc.perform(post("/api/v1/customers")
+    void shouldReportBlankAndOverlongNamesByField() throws Exception {
+        mockMvc.perform(post(CUSTOMERS)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"firstName\":\"\",\"lastName\":\"Doe\"}"))
+                .content("""
+                    {"firstName":"","lastName":"%s"}
+                    """.formatted("D".repeat(256))))
             .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.type").value("about:blank"))
             .andExpect(jsonPath("$.title").value("Bad Request"))
             .andExpect(jsonPath("$.status").value(400))
             .andExpect(jsonPath("$.detail").value("Request validation failed"))
-            .andExpect(jsonPath("$.instance").value("/api/v1/customers"))
-            .andExpect(jsonPath("$.errors.firstName").value("must not be blank"));
+            .andExpect(jsonPath("$.instance").value(CUSTOMERS))
+            .andExpect(jsonPath("$.errors.firstName").value("must not be blank"))
+            .andExpect(jsonPath("$.errors.lastName").isNotEmpty());
     }
 }
