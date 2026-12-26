@@ -16,15 +16,16 @@ case "$destination/" in "$repo_root/"*) fail "Package must be outside the source
 # shellcheck source=starter-provenance.sh
 source "$script_dir/starter-provenance.sh"
 read_starter_provenance "$repo_root" || fail "Could not read starter source provenance"
+variants=(variants/mvc-jpa/template variants/mvc-jpa/ai variants/webflux-r2dbc/template variants/quarkus/template variants/quarkus/ai)
 assets=(
   plugin.json .agents/plugins/marketplace.json .claude-plugin/plugin.json .claude-plugin/marketplace.json
   skills/generate-service scripts/init-service.sh scripts/starter-provenance.sh
-  variants/mvc-jpa/template variants/mvc-jpa/ai variants/webflux-r2dbc/template
+  "${variants[@]}"
   deploy/helm/spring-service-starter gradlew gradlew.bat gradle/wrapper LICENSE
 )
 for asset in "${assets[@]}"; do [[ -e "$repo_root/$asset" ]] || fail "Required package asset missing: $asset"; done
-for variant in mvc-jpa/template mvc-jpa/ai webflux-r2dbc/template; do
-  [[ -f "$repo_root/variants/$variant/.env.example" ]] || fail "Missing environment example: $variant"
+for variant in "${variants[@]}"; do
+  [[ -f "$repo_root/$variant/.env.example" ]] || fail "Missing environment example: $variant"
 done
 
 mkdir "$destination"
@@ -34,8 +35,8 @@ tar -C "$repo_root" \
   --exclude='.git' --exclude='.env' --exclude='.env.*' --exclude='*.log' \
   --exclude='*.iml' --exclude='.DS_Store' \
   -cf - "${assets[@]}" | tar -C "$destination" -xf -
-for variant in mvc-jpa/template mvc-jpa/ai webflux-r2dbc/template; do
-  cp "$repo_root/variants/$variant/.env.example" "$destination/variants/$variant/.env.example"
+for variant in "${variants[@]}"; do
+  cp "$repo_root/$variant/.env.example" "$destination/$variant/.env.example"
 done
 printf 'commit=%s\nversion=%s\nworktree=%s\n' \
   "$starter_commit" "$starter_version" "$starter_worktree" > "$destination/STARTER_SOURCE"

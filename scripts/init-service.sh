@@ -5,7 +5,7 @@ usage() {
   cat <<USAGE
 Usage:
   ./scripts/init-service.sh \\
-    --variant mvc-jpa|webflux-r2dbc \\
+    [--variant mvc-jpa|webflux-r2dbc|quarkus] \\
     [--purpose api|ai] \\
     --service-name <name> \\
     --group-id <group> \\
@@ -17,14 +17,15 @@ Usage:
     [--app-port <port>] \\
     [--management-port <port>]
 
-Purpose defaults to api. Experimental ai requires mvc-jpa and uses Ollama.
+Defaults to Spring Boot mvc-jpa and purpose api. Quarkus is experimental.
+Experimental ai uses Ollama with Spring AI (mvc-jpa) or LangChain4j (quarkus).
 Plugin mode requires --output-dir outside the starter installation.
 Source commit can identify an installation without Git; it must agree with any known origin.
 USAGE
 }
 fail() { echo "$*" >&2; exit 1; }
 
-variant=""
+variant="mvc-jpa"
 purpose="api"
 service_name=""
 group_id=""
@@ -62,11 +63,16 @@ while [[ $# -gt 0 ]]; do
   esac
 done
 
-[[ -n "$variant" && -n "$service_name" && -n "$group_id" && -n "$artifact_id" && -n "$package_name" ]] ||
-  { usage >&2; fail "Variant, service name, group, artifact and package are required"; }
-case "$variant" in mvc-jpa|webflux-r2dbc) ;; *) fail "Unsupported variant: $variant" ;; esac
+[[ -n "$service_name" && -n "$group_id" && -n "$artifact_id" && -n "$package_name" ]] ||
+  { usage >&2; fail "Service name, group, artifact and package are required"; }
+case "$variant" in
+  mvc-jpa|webflux-r2dbc) framework=spring-boot ;;
+  quarkus) framework=quarkus ;;
+  *) fail "Unsupported variant: $variant" ;;
+esac
 case "$purpose" in api|ai) ;; *) fail "Unsupported purpose: $purpose" ;; esac
-[[ "$purpose" != ai || "$variant" == mvc-jpa ]] || fail "AI purpose requires the mvc-jpa variant"
+[[ "$purpose" != ai || "$variant" == mvc-jpa || "$variant" == quarkus ]] ||
+  fail "AI purpose requires the mvc-jpa or quarkus variant"
 
 for name in "$service_name" "$artifact_id"; do
   [[ "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ && ${#name} -le 63 ]] ||
@@ -94,7 +100,7 @@ management_port=$((10#$management_port))
 script_dir=$(cd "$(dirname "$0")" && pwd)
 repo_root=$(cd "$script_dir/.." && pwd -P)
 template_dir="$repo_root/variants/$variant/template"
-ai_dir="$repo_root/variants/mvc-jpa/ai"
+ai_dir="$repo_root/variants/$variant/ai"
 shared_chart_dir="$repo_root/deploy/helm/spring-service-starter"
 [[ "$plugin_mode" != true || -n "$output_dir" ]] || fail "Plugin mode requires --output-dir outside its installation"
 output_dir=${output_dir:-"$repo_root/generated/$artifact_id"}
@@ -133,34 +139,48 @@ fi
 require_file() { [[ -f "$1" && ! -L "$1" ]] || fail "Required asset missing or not a regular file: $1"; }
 common_files=(
   .env.example .gitignore .dockerignore build.gradle settings.gradle Dockerfile
-  README.md AGENTS.md SUPPORT.md CHANGELOG.md RELEASING.md compose.yaml docker-compose.yml
+  README.md AGENTS.md SUPPORT.md CHANGELOG.md RELEASING.md docker-compose.yml
   .github/workflows/ci.yml .github/workflows/publish.yml .github/dependabot.yaml
   scripts/dev-smoke-test.sh scripts/smoke-test.sh
-  src/main/java/__PACKAGE_PATH__/Application.java
-  src/main/java/__PACKAGE_PATH__/web/ApiExceptionHandler.java
-  src/main/resources/application.yaml src/main/resources/application-docker.yaml
-  src/main/resources/application-structured-logging.yaml
-  src/test/java/__PACKAGE_PATH__/observability/TracingConfigurationTest.java
 )
-if [[ "$variant" == mvc-jpa ]]; then
-  common_files+=(src/main/java/__PACKAGE_PATH__/web/BaseApiExceptionHandler.java)
+if [[ "$framework" == quarkus ]]; then
+  common_files+=(gradle.properties scripts/smoke-common.sh src/main/resources/application.properties)
+  customer_files=(
+    src/main/resources/db/migration/V1__create_customer_table.sql
+    src/main/java/__PACKAGE_PATH__/Customer.java
+    src/main/java/__PACKAGE_PATH__/CustomerRepository.java
+    src/main/java/__PACKAGE_PATH__/CustomerResource.java
+    src/main/java/__PACKAGE_PATH__/CustomerProblems.java
+    src/test/java/__PACKAGE_PATH__/CustomerResourceTest.java
+    src/integrationTest/java/__PACKAGE_PATH__/CustomerResourceIT.java
+  )
+else
+  common_files+=(
+    compose.yaml src/main/java/__PACKAGE_PATH__/Application.java
+    src/main/java/__PACKAGE_PATH__/web/ApiExceptionHandler.java
+    src/main/resources/application.yaml src/main/resources/application-docker.yaml
+    src/main/resources/application-structured-logging.yaml
+    src/test/java/__PACKAGE_PATH__/observability/TracingConfigurationTest.java
+  )
+  if [[ "$variant" == mvc-jpa ]]; then
+    common_files+=(src/main/java/__PACKAGE_PATH__/web/BaseApiExceptionHandler.java)
+  fi
+  customer_files=(
+    src/main/java/__PACKAGE_PATH__/domain/Customer.java
+    src/main/java/__PACKAGE_PATH__/domain/CustomerRequest.java
+    src/main/java/__PACKAGE_PATH__/domain/CustomerResponse.java
+    src/main/java/__PACKAGE_PATH__/repository/CustomerRepository.java
+    src/main/java/__PACKAGE_PATH__/service/CustomerService.java
+    src/main/java/__PACKAGE_PATH__/web/CustomerController.java
+    src/test/java/__PACKAGE_PATH__/web/CustomerApiIntegrationTest.java
+    src/test/java/__PACKAGE_PATH__/web/CustomerControllerTest.java
+    src/main/resources/db/migration/V1__create_customer_table.sql
+  )
 fi
-for file in "${common_files[@]}"; do require_file "$template_dir/$file"; done
+for file in "${common_files[@]}" "${customer_files[@]}"; do require_file "$template_dir/$file"; done
 for file in gradlew gradlew.bat LICENSE gradle/wrapper/gradle-wrapper.jar gradle/wrapper/gradle-wrapper.properties; do
   require_file "$repo_root/$file"
 done
-customer_files=(
-  src/main/java/__PACKAGE_PATH__/domain/Customer.java
-  src/main/java/__PACKAGE_PATH__/domain/CustomerRequest.java
-  src/main/java/__PACKAGE_PATH__/domain/CustomerResponse.java
-  src/main/java/__PACKAGE_PATH__/repository/CustomerRepository.java
-  src/main/java/__PACKAGE_PATH__/service/CustomerService.java
-  src/main/java/__PACKAGE_PATH__/web/CustomerController.java
-  src/test/java/__PACKAGE_PATH__/web/CustomerApiIntegrationTest.java
-  src/test/java/__PACKAGE_PATH__/web/CustomerControllerTest.java
-  src/main/resources/db/migration/V1__create_customer_table.sql
-)
-for file in "${customer_files[@]}"; do require_file "$template_dir/$file"; done
 if [[ "$purpose" == api ]]; then
   for file in Chart.yaml values.yaml values.schema.json README.md values-dev.yaml values-staging.yaml values-prod.yaml \
       templates/_helpers.tpl templates/deployment.yaml templates/service.yaml templates/serviceaccount.yaml \
@@ -168,6 +188,19 @@ if [[ "$purpose" == api ]]; then
     require_file "$shared_chart_dir/$file"
   done
   for file in values-dev.yaml values-staging.yaml values-prod.yaml; do require_file "$template_dir/deploy/helm/$file"; done
+elif [[ "$framework" == quarkus ]]; then
+  for file in .env.example README.md AGENTS.md SUPPORT.md CHANGELOG.md RELEASING.md docker-compose.yml \
+      gradle/ai.gradle .github/workflows/ci.yml scripts/smoke-common.sh src/main/resources/application.properties \
+      src/main/java/__PACKAGE_PATH__/{LocalBearer,OrderAssistant,OrderClassifier,OrderResource,OrderService}.java \
+      src/test/java/__PACKAGE_PATH__/{OllamaFixture,OllamaOrderEvaluationTest,OrderAssistantTest,OrderSupportTest}.java \
+      src/integrationTest/java/__PACKAGE_PATH__/OrderSupportIT.java; do
+    require_file "$ai_dir/$file"
+  done
+  # Both AI services ship independent copies of the same order schema and fixtures.
+  migrations="$repo_root/variants/mvc-jpa/ai/src/main/resources/db/migration"
+  order_sql=(V1__create_order_tables.sql V2__seed_order_fixtures.sql)
+  for file in "${order_sql[@]}"; do require_file "$migrations/$file"; done
+  docker_anchor='COPY build.gradle settings.gradle gradle.properties ./'
 else
   ai_files=(
     .env.example README.md AGENTS.md SUPPORT.md CHANGELOG.md RELEASING.md compose.yaml docker-compose.yml gradle/ai.gradle
@@ -185,11 +218,14 @@ else
     src/test/java/__PACKAGE_PATH__/ai/InvocationBudgetTest.java
   )
   for file in "${ai_files[@]}"; do require_file "$ai_dir/$file"; done
+  docker_anchor='COPY settings.gradle .'
+fi
+if [[ "$purpose" == ai ]]; then
   docker_anchor_count=0
   while IFS= read -r line; do
-    [[ "$line" != 'COPY settings.gradle .' ]] || docker_anchor_count=$((docker_anchor_count + 1))
+    [[ "$line" != "$docker_anchor" ]] || docker_anchor_count=$((docker_anchor_count + 1))
   done < "$template_dir/Dockerfile"
-  [[ "$docker_anchor_count" == 1 ]] || fail "MVC Dockerfile must have exactly one settings.gradle copy step"
+  [[ "$docker_anchor_count" == 1 ]] || fail "$variant Dockerfile must have exactly one settings.gradle copy step"
 fi
 
 # Capture provenance before creating output; packages retain their source stamp.
@@ -214,12 +250,18 @@ if [[ "$purpose" == ai ]]; then
   for file in "${customer_files[@]}"; do rm -- "$output_dir/$file"; done
   rm -rf -- "$output_dir/deploy"
   copy_assets "$ai_dir"
+  if [[ "$framework" == quarkus ]]; then
+    for file in "${order_sql[@]}"; do cp "$migrations/$file" "$output_dir/src/main/resources/db/migration/"; done
+    # The order service uses JDBC and validates the request tree explicitly.
+    sed '/io\.quarkus:quarkus-hibernate-orm-panache/d; /io\.quarkus:quarkus-hibernate-validator/d' \
+      "$template_dir/build.gradle" > "$output_dir/build.gradle"
+  fi
   printf "\napply from: 'gradle/ai.gradle'\n" >> "$output_dir/build.gradle"
   printf '!gradle/\n!gradle/ai.gradle\n' >> "$output_dir/.dockerignore"
   docker_content=""
   while IFS= read -r line || [[ -n "$line" ]]; do
     docker_content+="$line"$'\n'
-    if [[ "$line" == 'COPY settings.gradle .' ]]; then
+    if [[ "$line" == "$docker_anchor" ]]; then
       docker_content+='COPY gradle/ai.gradle ./gradle/ai.gradle'$'\n'
     fi
   done < "$output_dir/Dockerfile"
@@ -263,6 +305,7 @@ model_integration="none"
 - Source version: $starter_version
 - Working tree: $starter_worktree
 - Generation contract: 2
+- Framework: $framework
 - Variant: $variant
 - Purpose: $purpose
 - MCP: off
@@ -308,6 +351,10 @@ printf '  cd "%s"\n' "$output_dir"
 if [[ "$purpose" == ai ]]; then
   echo "  Follow \"First run\" in README.md to create private credentials in .env and start the Order API."
   echo "  See AGENTS.md for agent conventions and data-isolation boundaries."
+elif [[ "$framework" == quarkus ]]; then
+  echo "  # Experimental Quarkus API. Start Docker for PostgreSQL Dev Services."
+  echo "  ./gradlew quarkusDev"
+  printf '  # In a second terminal\n  curl -fsS http://127.0.0.1:%s/api/v1/customers\n' "$app_port"
 else
   echo "  [ -e .env ] || cp .env.example .env"
   echo "  ./gradlew bootRun"
