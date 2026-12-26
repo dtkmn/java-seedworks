@@ -1,7 +1,7 @@
 {
   "name": "java-seedworks",
   "version": "1.1.0",
-  "description": "Generate and verify Java services with the shared MVC/JPA, WebFlux/R2DBC and experimental local AI starters.",
+  "description": "Generate and verify Spring Boot APIs, experimental Quarkus APIs and local order-support services with Spring AI or Quarkus LangChain4j.",
   "author": { "name": "dtkmn" },
   "repository": "https://github.com/dtkmn/java-seedworks",
   "license": "MIT"
