@@ -1,0 +1,17 @@
+dependencies {
+    implementation enforcedPlatform("io.quarkus.platform:quarkus-langchain4j-bom:${quarkusVersion}")
+    implementation 'io.quarkiverse.langchain4j:quarkus-langchain4j-ollama'
+}
+
+// Keep ordinary tests independent of any installed model or runtime overrides.
+tasks.named('test') {
+    useJUnitPlatform { excludeTags 'ollama' }
+}
+
+tasks.register('ollamaTest', Test) {
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform { includeTags 'ollama' }
+    systemProperty 'pilot.live', 'true'
+    outputs.upToDateWhen { false }
+}
