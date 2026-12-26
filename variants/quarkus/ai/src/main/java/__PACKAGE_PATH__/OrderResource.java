@@ -26,7 +26,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Path("/api")
 @Produces(MediaType.APPLICATION_JSON)
 public class OrderResource {
-    private static final Set<String> SUPPORT_FIELDS = Set.of("question", "orderId");
+    private static final String QUESTION_FIELD = "question";
+    private static final Set<String> SUPPORT_FIELDS = Set.of(QUESTION_FIELD, "orderId");
     private static final JsonMapper JSON = JsonMapper.builder()
         .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
         .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
@@ -70,11 +71,11 @@ public class OrderResource {
         } catch (JacksonException malformed) {
             throw new BadRequestException();
         }
-        if (request == null || !request.isObject() || !request.path("question").isString()
+        if (request == null || !request.isObject() || !request.path(QUESTION_FIELD).isString()
                 || !SUPPORT_FIELDS.containsAll(request.propertyNames())) {
             throw new BadRequestException();
         }
-        String question = request.path("question").asString();
+        String question = request.path(QUESTION_FIELD).asString();
         if (question.isBlank() || question.length() > 1000) throw new BadRequestException();
         Long orderId = null;
         JsonNode id = request.path("orderId");

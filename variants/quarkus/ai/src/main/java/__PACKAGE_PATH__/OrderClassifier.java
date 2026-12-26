@@ -23,6 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
 class OrderClassifier {
     enum Intent { STATUS, DELAY_REASON, CLARIFY }
 
+    private static final String INTENT_FIELD = "intent";
     private static final String SYSTEM = """
         Classify the user's question about one selected order. Return only a JSON object with
         one field: {"intent":"STATUS"}, {"intent":"DELAY_REASON"}, or {"intent":"CLARIFY"}.
@@ -41,7 +42,7 @@ class OrderClassifier {
          "required":["intent"],"additionalProperties":false}
         """);
     private static final ResponseFormat FORMAT = ResponseFormat.builder().type(ResponseFormatType.JSON)
-        .jsonSchema(JsonSchema.builder().name("intent").rootElement(SCHEMA).build()).build();
+        .jsonSchema(JsonSchema.builder().name(INTENT_FIELD).rootElement(SCHEMA).build()).build();
     private static final JsonMapper JSON = JsonMapper.builder()
         .enable(DeserializationFeature.FAIL_ON_READING_DUP_TREE_KEY)
         .enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).build();
@@ -60,10 +61,10 @@ class OrderClassifier {
             throw new ServiceUnavailableException();
         }
         var decision = JSON.readTree(response.aiMessage().text());
-        if (!decision.isObject() || decision.size() != 1 || !decision.path("intent").isString()) {
+        if (!decision.isObject() || decision.size() != 1 || !decision.path(INTENT_FIELD).isString()) {
             throw new ServiceUnavailableException();
         }
-        return Intent.valueOf(decision.get("intent").stringValue());
+        return Intent.valueOf(decision.get(INTENT_FIELD).stringValue());
     }
 
     @Singleton
