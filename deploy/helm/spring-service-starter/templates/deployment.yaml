@@ -89,6 +89,12 @@ spec:
             - secretRef:
                 name: {{ .Values.secrets.existingSecret }}
           {{- end }}
+          {{- if and .Values.preStopDelaySeconds (semverCompare ">=1.34.0-0" .Capabilities.KubeVersion.Version) }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ .Values.preStopDelaySeconds }}
+          {{- end }}
           livenessProbe:
             httpGet:
               path: {{ ternary "/q/health/live" "/actuator/health/liveness" $quarkus }}

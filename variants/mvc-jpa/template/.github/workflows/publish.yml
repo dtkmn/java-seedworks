@@ -34,14 +34,15 @@ jobs:
 
       - name: Validate Docker Compose
         run: |
-          cp .env.example .env
+          umask 077
           {
+            printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)"
             echo "APP_HOST_PORT=18080"
             echo "MANAGEMENT_HOST_PORT=18081"
             echo "POSTGRES_EXPORT_PORT=15432"
-          } >> .env
-          docker compose -f compose.yaml --env-file .env config
-          docker compose -f docker-compose.yml --env-file .env config
+          } > .env
+          docker compose -f compose.yaml --env-file .env config --quiet
+          docker compose -f docker-compose.yml --env-file .env config --quiet
 
       - name: Smoke test bootRun development path
         run: ./scripts/dev-smoke-test.sh

@@ -356,7 +356,7 @@ elif [[ "$framework" == quarkus ]]; then
   echo "  ./gradlew quarkusDev"
   printf '  # In a second terminal\n  curl -fsS http://127.0.0.1:%s/api/v1/customers\n' "$app_port"
 else
-  echo "  [ -e .env ] || cp .env.example .env"
+  echo '  [ -e .env ] || (umask 077; set -C; password=$(openssl rand -hex 32) && echo "POSTGRES_PASSWORD=$password" > .env)'
   echo "  ./gradlew bootRun"
   printf '  curl -fsS http://localhost:%s/api/v1/customers\n' "$app_port"
   echo "  See README.md for build/test options and AGENTS.md for agent conventions."

@@ -88,28 +88,32 @@ jobs:
       - name: Check generated starter
         run: ./gradlew -p "generated/${{ matrix.artifact }}" check --no-daemon
 
-      - name: Validate generated Docker Compose
+      - name: Validate generated Compose files and loopback bindings
+        shell: bash
         run: |
+          cd "generated/${{ matrix.artifact }}"
           umask 077
-          cp "generated/${{ matrix.artifact }}/.env.example" "generated/${{ matrix.artifact }}/.env"
+          cp .env.example .env
+          files=(docker-compose.yml)
           {
             echo "APP_HOST_PORT=${{ matrix.app_port }}"
             echo "MANAGEMENT_HOST_PORT=${{ matrix.management_port }}"
             if [[ "${{ matrix.variant }}" != quarkus ]]; then
+              files+=(compose.yaml)
               echo "POSTGRES_EXPORT_PORT=${{ matrix.postgres_port }}"
             fi
             printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)"
-          } >> "generated/${{ matrix.artifact }}/.env"
+          } >> .env
           if [[ "${{ matrix.purpose }}" == ai ]]; then
             {
               printf 'PILOT_CALLER_A_TOKEN=%s\n' "$(openssl rand -hex 32)"
               printf 'PILOT_CALLER_B_TOKEN=%s\n' "$(openssl rand -hex 32)"
-            } >> "generated/${{ matrix.artifact }}/.env"
+            } >> .env
           fi
-          if [[ "${{ matrix.variant }}" != quarkus ]]; then
-            docker compose -f "generated/${{ matrix.artifact }}/compose.yaml" --env-file "generated/${{ matrix.artifact }}/.env" config --quiet
-          fi
-          docker compose -f "generated/${{ matrix.artifact }}/docker-compose.yml" --env-file "generated/${{ matrix.artifact }}/.env" config --quiet
+          for file in "${files[@]}"; do
+            docker compose -f "$file" --env-file .env config --format json |
+              jq -e '[.services[].ports[]?.host_ip] | unique == ["127.0.0.1"]'
+          done
 
       - name: Check generated starter assets
         run: |
@@ -172,15 +176,23 @@ jobs:
             generated/${{ matrix.artifact }}/build/jacoco-report/
             generated/${{ matrix.artifact }}/build/reports/cyclonedx/
 
-      - name: Smoke test generated development server
+      - name: Smoke test development and packaged starters
+        shell: bash
         run: |
           cd "generated/${{ matrix.artifact }}"
+          if [[ "${{ matrix.purpose }}" == api && "${{ matrix.variant }}" != quarkus ]]; then
+            # Simulate an existing development database in a disposable project.
+            COMPOSE_PROJECT_NAME="dev-$(openssl rand -hex 8)"
+            export COMPOSE_PROJECT_NAME
+            trap 'docker compose -p "$COMPOSE_PROJECT_NAME" -f compose.yaml down --volumes' EXIT
+            docker compose -f compose.yaml up -d --wait postgres
+            dev_db=$(docker compose -f compose.yaml ps -q postgres)
+          fi
           ./scripts/dev-smoke-test.sh
-
-      - name: Smoke test generated starter
-        run: |
-          cd "generated/${{ matrix.artifact }}"
           ./scripts/smoke-test.sh
+          if [[ -n "${dev_db:-}" ]]; then
+            docker exec "$dev_db" pg_isready -U postgres
+          fi
 
       - name: Set up Helm for generated API starter
         if: matrix.purpose == 'api'
@@ -220,3 +232,16 @@ jobs:
             --set secrets.existingSecret=starter-db \
             --set postgres.host=postgres.example.internal \
             --set postgres.database=starter
+
+      - name: Check the API shutdown hook across Kubernetes versions
+        shell: bash
+        run: |
+          check_hook() {
+            local check=$1
+            shift
+            helm template starter deploy/helm/spring-service-starter --show-only templates/deployment.yaml "$@" |
+              yq -e ".spec.template.spec.containers[] | select(.name == \"app\") | .lifecycle | $check"
+          }
+          check_hook '.preStop.sleep.seconds | (. == 2 and tag == "!!int")' --kube-version 1.34.0
+          check_hook 'has("preStop") | not' --kube-version 1.33.0
+          check_hook 'has("preStop") | not' --kube-version 1.34.0 --set preStopDelaySeconds=0

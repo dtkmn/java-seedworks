@@ -9,6 +9,7 @@ Expected contract:
 - `image.repository`
 - `image.tag`
 - `service.port`
+- `preStopDelaySeconds`
 - `env`
 - `secrets.existingSecret`
 - `serviceAccount`
@@ -34,6 +35,15 @@ Defaults:
 - no bundled Kafka
 - Actuator-backed liveness, readiness, and startup probes
 - optional service-account, scheduling, and disruption-budget hardening
+
+## Rolling updates
+
+On Kubernetes 1.34 and later, the chart uses a native [preStop sleep hook](https://kubernetes.io/docs/concepts/containers/container-lifecycle-hooks/)
+to keep the API serving for two seconds while routing updates reach clients.
+The hook runs before SIGTERM and counts against the pod's 30-second termination
+grace period. Allow time for active requests and JVM shutdown when tuning
+`preStopDelaySeconds`. Set it to `0` to disable the hook. The chart omits it on
+older clusters. Only pods created with the hook benefit when they terminate.
 
 ## Secret Contract
 

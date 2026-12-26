@@ -22,5 +22,5 @@ Java 21 + Spring Boot 4.2.x **Spring WebFlux + R2DBC** reactive service generate
 - Verify (tests + Testcontainers + JaCoCo + SBOM): `./gradlew check`
 - Package JAR: `./gradlew bootJar` (`build/libs/app.jar`)
 - Focused test: `./gradlew test --tests '*CustomerApiIntegrationTest'`
-- On first setup, run `[ -e .env ] || cp .env.example .env`. Start the service with `./gradlew bootRun`.
-- **Caution:** `scripts/dev-smoke-test.sh` and `scripts/smoke-test.sh` run `docker compose down -v` and delete local database volumes; run them only from a disposable copy.
+- Follow the README's first-run instructions to create a private `.env` with a unique database password. Preserve existing credentials.
+- `./gradlew bootRun` starts local development. Each smoke script uses its own temporary Compose project and database, so it does not require a disposable copy.

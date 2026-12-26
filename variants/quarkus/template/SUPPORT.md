@@ -13,7 +13,7 @@ Report reproducible generator problems to
 [Java Seedworks](https://github.com/dtkmn/java-seedworks/issues) with the
 origin and sanitized reproduction steps. Keep credentials and private data out of reports.
 
-Quarkus 4.0.2.1 can warn at startup when HTTP workers register the same
-`http.server.active.requests` gauge. They share a counter for each listener.
-Both smoke tests verify one gauge per port. See the related
-[Quarkus issue](https://github.com/quarkusio/quarkus/issues/57954).
+Quarkus 4.0.2.1 can warn at startup when Vert.x event loops register the same
+`http.server.active.requests` gauge. They share one counter per listener.
+Run `./scripts/smoke-test.sh` to verify one gauge per port. See the
+[proposed Quarkus fix](https://github.com/quarkusio/quarkus/pull/59284).

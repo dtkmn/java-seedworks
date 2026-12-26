@@ -93,10 +93,8 @@ local authentication tokens. Configure the Ollama model and endpoint at runtime.
 ## Start A New Service
 
 Prerequisites: Git, a Java 21 JDK, a running Docker engine with Docker Compose v2,
-and Bash with standard Unix tools (`tar`, `find`, and `curl`). Use macOS, Linux,
-or WSL2.
-The generated Gradle wrapper downloads Gradle; no separate Gradle installation is
-needed. The first run also downloads dependencies and container images.
+OpenSSL, and Bash with standard Unix tools (`tar`, `find`, and `curl`). Use macOS,
+Linux, or WSL2. The first run downloads Gradle, dependencies and container images.
 
 The traditional clone-and-script workflow below remains supported. The
 [Codex](#codex-plugin), [Claude Code](#claude-code-plugin), and
@@ -115,13 +113,14 @@ cd java-seedworks
   --artifact-id customer-profile \
   --package-name tech.company.platform.customerprofile
 cd generated/customer-profile
-[ -e .env ] || cp .env.example .env
+[ -e .env ] || (umask 077; set -C; password=$(openssl rand -hex 32) && echo "POSTGRES_PASSWORD=$password" > .env)
 ./gradlew bootRun
 ```
 
-Keep that terminal running. Spring Boot starts PostgreSQL through `compose.yaml`
-and Flyway creates the schema and seed data. Once the application has started,
-run this request in a second terminal:
+The setup command creates a private `.env` with a random PostgreSQL password
+and preserves any existing file. Keep that terminal running. Spring Boot
+starts PostgreSQL on loopback through `compose.yaml` and Flyway creates the schema
+and seed data. Once the application has started, run this request in a second terminal:
 
 ```bash
 curl -fsS http://localhost:8080/api/v1/customers
@@ -143,12 +142,9 @@ to extend the application, see the current
 For the reactive variant, choose `--variant webflux-r2dbc` and an unused artifact
 name/output directory. The generation and first-run steps are otherwise the same.
 
-**Use a separate Compose project for Spring API smoke tests.** The optional
-`dev-smoke-test.sh` and `smoke-test.sh` scripts remove the project's containers
-and database volumes before and after each run. Two directories named
-`customer-profile` share the same default Compose project name. Use a disposable
-copy with a unique directory name such as `customer-profile-smoke` and leave
-`COMPOSE_PROJECT_NAME` unset in both the shell and `.env`.
+Each Spring API smoke test uses its own temporary Compose project and database.
+Use free ports for the smoke tests. If you generated your service from an older
+version, check its cleanup commands before running them against local data.
 
 Output is created under `generated/<artifact-id>` by default.
 
@@ -459,6 +455,7 @@ Supported chart contract:
 - `image.repository`
 - `image.tag`
 - `service.port`
+- [`preStopDelaySeconds`](deploy/helm/spring-service-starter/README.md#rolling-updates) (defaults to 2 on Kubernetes 1.34+, set to 0 to disable)
 - `env`
 - `secrets.existingSecret`
 - `serviceAccount`

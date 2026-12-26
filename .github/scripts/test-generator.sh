@@ -76,6 +76,7 @@ properties="$quarkus/src/main/resources/application.properties"
 grep -Fxq 'quarkus.application.name=contract-api' "$properties"
 grep -Fxq 'quarkus.http.port=8182' "$properties"
 grep -Fxq 'quarkus.management.port=9182' "$properties"
+grep -Fxq 'quarkus.shutdown.timeout=10s' "$properties"
 grep -Fxq 'EXPOSE 8182 9182' "$quarkus/Dockerfile"
 [[ -f "$quarkus/gradle.properties" && -f "$quarkus/deploy/helm/spring-service-starter/Chart.yaml" ]]
 grep -Fq 'POSTGRES_DB: "contract-api"' "$quarkus/docker-compose.yml"
