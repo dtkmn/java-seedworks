@@ -1,5 +1,6 @@
 nameOverride: ""
 fullnameOverride: ""
+framework: spring-boot
 
 replicaCount: 1
 
