@@ -44,6 +44,11 @@ dependencies {
     testImplementation 'org.testcontainers:testcontainers-r2dbc'
 }
 
+tasks.named('bootRun') {
+    environment.putIfAbsent('SERVER_ADDRESS', '127.0.0.1')
+    environment.putIfAbsent('MANAGEMENT_SERVER_ADDRESS', '127.0.0.1')
+}
+
 tasks.named('test') {
     useJUnitPlatform()
     environment 'SERVER_PORT', '0'

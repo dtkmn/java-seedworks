@@ -6,8 +6,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
+import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -21,14 +21,14 @@ public class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
     @ExceptionHandler(ResponseStatusException.class)
-    public ProblemDetail handleResponseStatusException(
+    public ResponseEntity<ProblemDetail> handleResponseStatusException(
             ResponseStatusException exception, ServerWebExchange exchange) {
         HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
-        return buildProblemDetail(
-            exchange,
-            status,
-            exception.getReason() != null ? exception.getReason() : status.getReasonPhrase()
-        );
+        String detail = exception.getReason();
+        if (detail == null || status == HttpStatus.UNSUPPORTED_MEDIA_TYPE) {
+            detail = status.getReasonPhrase();
+        }
+        return new ResponseEntity<>(buildProblemDetail(exchange, status, detail), exception.getHeaders(), status);
     }
 
     @ExceptionHandler(WebExchangeBindException.class)
@@ -50,8 +50,7 @@ public class ApiExceptionHandler {
         return buildProblemDetail(exchange, HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected error");
     }
 
-    private ProblemDetail buildProblemDetail(ServerWebExchange exchange, HttpStatusCode statusCode, String detail) {
-        HttpStatus status = HttpStatus.valueOf(statusCode.value());
+    private ProblemDetail buildProblemDetail(ServerWebExchange exchange, HttpStatus status, String detail) {
         ProblemDetail problemDetail = ProblemDetail.forStatusAndDetail(status, detail);
         problemDetail.setTitle(status.getReasonPhrase());
         problemDetail.setType(URI.create("about:blank"));

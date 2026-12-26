@@ -24,22 +24,24 @@ and notices. The application owner chooses the license for their own additions.
 ## Local development
 
 Run commands from this generated service directory with a Java 21 JDK and a
-running Docker engine with Docker Compose v2. The Gradle wrapper installs Gradle
-on its first run. Bash and `curl` are also required for the smoke scripts.
+running Docker engine with Docker Compose v2. Install OpenSSL for password
+generation, plus Bash and `curl` for the smoke scripts.
 
-On first setup, copy the local database configuration:
+Create a private `.env` with a random password on first use. This preserves
+any existing file. See `.env.example` for optional settings.
 
 ```bash
-[ -e .env ] || cp .env.example .env
+[ -e .env ] || (umask 077; set -C; password=$(openssl rand -hex 32) && echo "POSTGRES_PASSWORD=$password" > .env)
 ```
 
-Keep `.env` local; it is ignored by Git. Start the application in the foreground:
+Keep `.env` out of Git. Start the service in the foreground. By default,
+`bootRun` binds both the application and management endpoints to loopback.
 
 ```bash
 ./gradlew bootRun
 ```
 
-Spring Boot uses `compose.yaml` to start PostgreSQL on an available host port and
+Spring Boot uses `compose.yaml` to start PostgreSQL on a free loopback port and
 configure the database connection. Flyway creates the schema and seeds a customer.
 Once startup completes, use a second terminal:
 
@@ -90,15 +92,15 @@ under `src/test/java`, using the existing customer tests as examples. Keep reque
 
 ## Disposable smoke checks
 
-Run one of these checks from a disposable generated copy, with no development
-application running:
+Use available ports for each check.
 
 - `./scripts/dev-smoke-test.sh`: start `bootRun`, check health and the seeded API, then stop it.
 - `./scripts/smoke-test.sh`: build and start the packaged container, then check health and the seeded API.
 
-Both scripts run Compose `down -v` before and after the check, removing containers
-and database volumes. They are not the everyday development startup command and
-can delete existing local data for this Compose project.
+Each run generates its own Compose project name and database password, then
+removes only that project's resources on exit. The scripts work without `.env`.
+If it exists, they read only numeric port overrides such as `APP_HOST_PORT=18080`.
+Ports set in the shell take precedence over values in `.env`.
 
 ## Local container workflow
 
@@ -112,10 +114,17 @@ docker compose -f docker-compose.yml --env-file .env up --build
 ```
 
 Press Ctrl-C to stop the containers and keep local data. Restart with the same
-command. By default, Compose maps host ports `8080` and `8081` to the app and
-management ports inside the container (`__APP_PORT__` and `__MANAGEMENT_PORT__`, respectively).
-PostgreSQL uses host port `5432`. Override `APP_HOST_PORT`, `MANAGEMENT_HOST_PORT`, or
-`POSTGRES_EXPORT_PORT` in `.env` if those ports are already in use locally.
+command. Compose publishes ports on `127.0.0.1`. Host ports `8080` and `8081` map
+to application port `__APP_PORT__` and management port `__MANAGEMENT_PORT__`.
+PostgreSQL uses host port `5432`. Override `APP_HOST_PORT`, `MANAGEMENT_HOST_PORT`
+or `POSTGRES_EXPORT_PORT` in `.env` if those ports are already in use.
+
+## Database connections
+
+The R2DBC pool opens connections on demand. `spring.r2dbc.pool.acquire-retry`
+is set to `10` so the pool can discard all ten default connections if they go
+stale and open a fresh one before running SQL. Retries also apply to connection
+refusals and timeouts, so requests can take longer to fail during an outage.
 
 ## HTTP API
 - `GET /api/v1/customers`
