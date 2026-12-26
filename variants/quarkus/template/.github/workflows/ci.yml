@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: ["main", "dev"]
+  pull_request:
+    branches: ["main", "dev"]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Test development and packaged application, report coverage and generate SBOM
+        run: |
+          ./gradlew check --no-daemon
+          test -s build/jacoco-report/jacoco.xml
+          test -s build/reports/cyclonedx/bom.xml
+
+      - name: Upload quality reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: quality-reports
+          path: |
+            build/reports/tests/
+            build/jacoco-report/
+            build/reports/cyclonedx/
+
+      - name: Smoke test Quarkus Dev Services
+        run: ./scripts/dev-smoke-test.sh
+
+      - name: Smoke test Docker Compose
+        run: ./scripts/smoke-test.sh
+
+  helm-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: azure/setup-helm@v5
+      - name: Lint and render Helm chart
+        run: |
+          for values in deploy/helm/values-{dev,staging,prod}.yaml; do
+            helm lint deploy/helm/spring-service-starter -f "$values"
+            helm template smoke deploy/helm/spring-service-starter -f "$values" > /dev/null
+          done
+
+  dependency-graph:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/')
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          java-version: '21'
+          distribution: temurin
+      - uses: gradle/actions/dependency-submission@v6
+        with:
+          dependency-graph: generate-and-submit
+          dependency-graph-continue-on-failure: false
+          dependency-graph-include-configurations: quarkusProdRuntimeClasspathConfiguration

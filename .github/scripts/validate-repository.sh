@@ -5,23 +5,17 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 
 required_paths=(
-  "variants/mvc-jpa"
-  "variants/mvc-jpa/template/.gitignore"
-  "variants/mvc-jpa/template/.dockerignore"
   "variants/mvc-jpa/template/compose.yaml"
-  "variants/mvc-jpa/template/README.md"
-  "variants/mvc-jpa/template/AGENTS.md"
-  "variants/mvc-jpa/template/.github/workflows/ci.yml"
-  "variants/mvc-jpa/template/.github/workflows/publish.yml"
-  "variants/mvc-jpa/template/.github/dependabot.yaml"
-  "variants/mvc-jpa/template/SUPPORT.md"
-  "variants/mvc-jpa/template/CHANGELOG.md"
-  "variants/mvc-jpa/template/RELEASING.md"
-  "variants/mvc-jpa/template/scripts/dev-smoke-test.sh"
-  "variants/mvc-jpa/template/scripts/smoke-test.sh"
-  "variants/mvc-jpa/template/deploy/helm/values-dev.yaml"
-  "variants/mvc-jpa/template/deploy/helm/values-staging.yaml"
-  "variants/mvc-jpa/template/deploy/helm/values-prod.yaml"
+  "variants/webflux-r2dbc/template/compose.yaml"
+  "variants/quarkus/template/gradle.properties"
+  "variants/quarkus/template/scripts/smoke-common.sh"
+  "variants/quarkus/ai/gradle/ai.gradle"
+  "variants/quarkus/ai/src/main/resources/application.properties"
+  "variants/quarkus/ai/docker-compose.yml"
+  "variants/quarkus/ai/README.md"
+  "variants/quarkus/ai/AGENTS.md"
+  "variants/quarkus/ai/.github/workflows/ci.yml"
+  "variants/quarkus/ai/scripts/smoke-common.sh"
   "variants/mvc-jpa/ai/gradle/ai.gradle"
   "variants/mvc-jpa/ai/src/main/resources/application-ai.yaml"
   "variants/mvc-jpa/ai/compose.yaml"
@@ -32,23 +26,6 @@ required_paths=(
   "variants/mvc-jpa/ai/.github/workflows/publish.yml"
   "variants/mvc-jpa/ai/scripts/dev-smoke-test.sh"
   "variants/mvc-jpa/ai/scripts/smoke-test.sh"
-  "variants/webflux-r2dbc"
-  "variants/webflux-r2dbc/template/.gitignore"
-  "variants/webflux-r2dbc/template/.dockerignore"
-  "variants/webflux-r2dbc/template/compose.yaml"
-  "variants/webflux-r2dbc/template/README.md"
-  "variants/webflux-r2dbc/template/AGENTS.md"
-  "variants/webflux-r2dbc/template/.github/workflows/ci.yml"
-  "variants/webflux-r2dbc/template/.github/workflows/publish.yml"
-  "variants/webflux-r2dbc/template/.github/dependabot.yaml"
-  "variants/webflux-r2dbc/template/SUPPORT.md"
-  "variants/webflux-r2dbc/template/CHANGELOG.md"
-  "variants/webflux-r2dbc/template/RELEASING.md"
-  "variants/webflux-r2dbc/template/scripts/dev-smoke-test.sh"
-  "variants/webflux-r2dbc/template/scripts/smoke-test.sh"
-  "variants/webflux-r2dbc/template/deploy/helm/values-dev.yaml"
-  "variants/webflux-r2dbc/template/deploy/helm/values-staging.yaml"
-  "variants/webflux-r2dbc/template/deploy/helm/values-prod.yaml"
   "examples/kafka-basic"
   "examples/kafka-streams"
   "examples/binance-websocket"
@@ -77,6 +54,15 @@ required_paths=(
   ".github/scripts/test-generator.sh"
 )
 
+templates=(variants/mvc-jpa/template variants/webflux-r2dbc/template variants/quarkus/template)
+for template in "${templates[@]}"; do
+  for file in .gitignore .dockerignore docker-compose.yml README.md AGENTS.md SUPPORT.md CHANGELOG.md RELEASING.md \
+      .github/workflows/ci.yml .github/workflows/publish.yml .github/dependabot.yaml \
+      scripts/dev-smoke-test.sh scripts/smoke-test.sh deploy/helm/values-{dev,staging,prod}.yaml; do
+    required_paths+=("$template/$file")
+  done
+done
+
 failures=0
 
 for path in "${required_paths[@]}"; do
@@ -97,21 +83,26 @@ require_contains() {
   fi
 }
 
-for template_path in "variants/mvc-jpa/template" "variants/webflux-r2dbc/template"; do
+for template_path in "${templates[@]}"; do
   require_contains "$template_path/build.gradle" "id 'org.cyclonedx.bom'" \
     "Missing CycloneDX SBOM plugin"
-  require_contains "$template_path/build.gradle" "id 'jacoco'" \
-    "Missing JaCoCo coverage plugin"
+  if [[ "$template_path" == variants/quarkus/template ]]; then
+    require_contains "$template_path/build.gradle" "io.quarkus:quarkus-jacoco" "Missing Quarkus JaCoCo integration"
+    require_contains "$template_path/Dockerfile" 'CMD ["quarkus-run.jar"]' "Missing Quarkus fast JAR entrypoint"
+    require_contains "$template_path/.github/workflows/publish.yml" 'uses: ./.github/workflows/ci.yml' \
+      "Publish workflow must run the generated Quarkus CI workflow"
+  else
+    require_contains "$template_path/build.gradle" "id 'jacoco'" "Missing JaCoCo coverage plugin"
+    require_contains "$template_path/Dockerfile" 'CMD ["app.jar"]' "Missing Spring Boot JAR entrypoint"
+    require_contains "$template_path/.github/workflows/publish.yml" "./gradlew check --no-daemon" \
+      "Publish workflow must run Gradle check"
+  fi
   require_contains "$template_path/Dockerfile" "FROM gcr.io/distroless/java21-debian13:nonroot@sha256:" \
     "Dockerfile must pin the supported distroless Java runtime"
   require_contains "$template_path/Dockerfile" "USER 65532:65532" \
     "Dockerfile must run as the distroless non-root user"
-  require_contains "$template_path/Dockerfile" 'CMD ["app.jar"]' \
-    "Dockerfile must pass only app.jar to the distroless Java entrypoint"
   require_contains "$template_path/.github/workflows/ci.yml" "./gradlew check --no-daemon" \
     "CI must run Gradle check"
-  require_contains "$template_path/.github/workflows/publish.yml" "./gradlew check --no-daemon" \
-    "Publish workflow must run Gradle check"
   require_contains "$template_path/.github/dependabot.yaml" 'package-ecosystem: "docker"' \
     "Dependabot must track Docker updates"
 done
@@ -138,6 +129,7 @@ for catalog in ('.agents/plugins/marketplace.json', '.claude-plugin/marketplace.
 dockerfiles = (
     'variants/mvc-jpa/template/Dockerfile',
     'variants/webflux-r2dbc/template/Dockerfile',
+    'variants/quarkus/template/Dockerfile',
     'examples/ai-mcp/Dockerfile',
     'examples/binance-websocket/Dockerfile',
     'examples/kafka-basic/Dockerfile',

@@ -9,11 +9,17 @@ the changes relevant to your service.
 ## Establish the baseline
 
 Keep the generated `STARTER.md` in the application's repository. It records the
-upstream repository, source commit, version, working-tree state, variant, and generation
-command. Generator contract 2 also records purpose (`api` or `ai`), MCP (`off`)
-and model integration (`none` or `ollama`). Older records without those fields
-mean API purpose, MCP off and no model integration. This is historical origin information, not the application's current
-version or a claim that every later starter change has been applied.
+upstream repository, source commit, version, working-tree state, variant and
+generation command. Generation contract 2 also records purpose (`api` or `ai`),
+MCP (`off`) and model integration (`none` or `ollama`). Older records without
+those fields mean API purpose, MCP off and no model integration.
+
+New records include `Framework: spring-boot` or `Framework: quarkus` under the
+same contract. Earlier `mvc-jpa` and `webflux-r2dbc` records imply Spring Boot.
+The record describes the original scaffold. It does not track the application's
+current version or which starter updates have been applied. Use the original
+variant when comparing scaffolds. Switching frameworks is a separate application
+migration.
 
 Use the recorded full commit as the old baseline. A release version is derived
 from a clean checkout of an exact release tag. `unreleased` may mean
@@ -112,8 +118,9 @@ to the existing domain; do not overwrite it with the generated Order sample or
 its fresh-database migrations. Experimental AI output supports host/local Compose
 and does not supply a Helm deployment to replace an application's existing one.
 
-Run `./gradlew check bootJar` from the application, with Docker running for its
-integration tests. Exercise affected application behavior and add coverage where
+Start Docker, then run `./gradlew check bootJar` for Spring Boot or
+`./gradlew check quarkusBuild` for Quarkus from the application directory.
+Exercise affected application behavior and add coverage where
 needed. If Compose, container, or Helm assets changed, also validate that workflow
 with disposable data and the application's own configuration. The starter's smoke
 scripts run Compose `down -v`; use a disposable copy, not a development database.

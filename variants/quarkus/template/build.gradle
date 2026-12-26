@@ -1,0 +1,55 @@
+plugins {
+    id 'java'
+    id 'io.quarkus' version "${quarkusVersion}"
+    id 'org.cyclonedx.bom' version '3.6.1'
+}
+
+group = '__GROUP_ID__'
+version = '0.1.0-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation enforcedPlatform("io.quarkus.platform:quarkus-bom:${quarkusVersion}")
+    implementation 'io.quarkus:quarkus-rest-jackson'
+    implementation 'io.quarkus:quarkus-hibernate-validator'
+    implementation 'io.quarkus:quarkus-hibernate-orm-panache'
+    implementation 'io.quarkus:quarkus-jdbc-postgresql'
+    implementation 'io.quarkus:quarkus-flyway'
+    implementation 'io.quarkus:quarkus-flyway-postgresql'
+    implementation 'io.quarkus:quarkus-smallrye-health'
+    implementation 'io.quarkus:quarkus-micrometer-registry-prometheus'
+    implementation 'io.quarkus:quarkus-opentelemetry'
+    implementation 'io.quarkus:quarkus-smallrye-openapi'
+
+    testImplementation 'io.quarkus:quarkus-junit'
+    testImplementation 'io.quarkus:quarkus-jacoco'
+    testImplementation 'io.rest-assured:rest-assured'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+    systemProperty 'java.util.logging.manager', 'org.jboss.logmanager.LogManager'
+}
+
+// Quarkus 4 tooling and CycloneDX 3.6.1 require incompatible JSON validators.
+tasks.named('cyclonedxDirectBom') {
+    includeConfigs = ['quarkusProdRuntimeClasspathConfiguration']
+    jsonOutput.unsetConvention()
+}
+
+tasks.named('cyclonedxBom') {
+    jsonOutput.unsetConvention()
+}
+
+tasks.named('check') {
+    dependsOn tasks.named('quarkusIntTest'), tasks.named('cyclonedxBom')
+}

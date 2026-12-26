@@ -4,6 +4,10 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "framework": {
+      "type": "string",
+      "enum": ["spring-boot", "quarkus"]
+    },
     "nameOverride": {
       "type": "string"
     },

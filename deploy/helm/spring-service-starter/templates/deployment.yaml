@@ -1,3 +1,4 @@
+{{- $quarkus := eq .Values.framework "quarkus" -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -52,6 +53,20 @@ spec:
             - name: management
               containerPort: {{ .Values.management.port }}
           env:
+            {{- if $quarkus }}
+            - name: QUARKUS_HTTP_HOST
+              value: "0.0.0.0"
+            - name: QUARKUS_MANAGEMENT_HOST
+              value: "0.0.0.0"
+            - name: QUARKUS_HTTP_PORT
+              value: {{ .Values.service.port | quote }}
+            - name: QUARKUS_MANAGEMENT_PORT
+              value: {{ .Values.management.port | quote }}
+            {{- if .Values.postgres.enabled }}
+            - name: QUARKUS_DATASOURCE_JDBC_URL
+              value: {{ printf "jdbc:postgresql://%s:%d/%s" .Values.postgres.host (int .Values.postgres.port) .Values.postgres.database | quote }}
+            {{- end }}
+            {{- else }}
             - name: SERVER_PORT
               value: {{ .Values.service.port | quote }}
             - name: MANAGEMENT_SERVER_PORT
@@ -64,6 +79,7 @@ spec:
             - name: POSTGRES_DB
               value: {{ .Values.postgres.database | quote }}
             {{- end }}
+            {{- end }}
             {{- range $key, $value := .Values.env }}
             - name: {{ $key }}
               value: {{ $value | quote }}
@@ -75,15 +91,15 @@ spec:
           {{- end }}
           livenessProbe:
             httpGet:
-              path: /actuator/health/liveness
+              path: {{ ternary "/q/health/live" "/actuator/health/liveness" $quarkus }}
               port: management
           readinessProbe:
             httpGet:
-              path: /actuator/health/readiness
+              path: {{ ternary "/q/health/ready" "/actuator/health/readiness" $quarkus }}
               port: management
           startupProbe:
             httpGet:
-              path: /actuator/health
+              path: {{ ternary "/q/health/started" "/actuator/health" $quarkus }}
               port: management
             failureThreshold: 30
             periodSeconds: 10

@@ -5,6 +5,7 @@ updates:
       - "/"
       - "/variants/mvc-jpa/template"
       - "/variants/webflux-r2dbc/template"
+      - "/variants/quarkus/template"
       - "/examples/kafka-basic"
       - "/examples/kafka-streams"
       - "/examples/binance-websocket"
@@ -34,6 +35,7 @@ updates:
     directories:
       - "/variants/mvc-jpa/template"
       - "/variants/webflux-r2dbc/template"
+      - "/variants/quarkus/template"
       - "/examples/kafka-basic"
       - "/examples/kafka-streams"
       - "/examples/binance-websocket"

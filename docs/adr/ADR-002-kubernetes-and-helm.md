@@ -9,7 +9,7 @@ The starter needs a first-class cloud deployment story. Supporting every cloud o
 ## Decision
 - Kubernetes plus Helm is the only first-class deployment path in this roadmap window.
 - The chart assumes external PostgreSQL and does not bundle Kafka for starter services.
-- Health probes are wired to Spring Boot Actuator endpoints.
+- Health probes default to Spring Boot Actuator. The experimental Quarkus API selects SmallRye Health through its generated values files.
 
 ## Consequences
 - Deployment guidance stays portable and operationally standard.

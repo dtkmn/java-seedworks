@@ -42,6 +42,12 @@ jobs:
             app_port: 28080
             management_port: 28081
             postgres_port: 25432
+          - variant: quarkus
+            purpose: api
+            artifact: demo-quarkus
+            package_name: tech.company.platform.demoquarkus
+            app_port: 48080
+            management_port: 48081
           - variant: mvc-jpa
             purpose: ai
             artifact: demo-mvc-ai
@@ -49,6 +55,12 @@ jobs:
             app_port: 38080
             management_port: 38081
             postgres_port: 35432
+          - variant: quarkus
+            purpose: ai
+            artifact: demo-quarkus-ai
+            package_name: tech.company.platform.demoquarkusai
+            app_port: 58080
+            management_port: 58081
     steps:
       - uses: actions/checkout@v7
 
@@ -83,7 +95,9 @@ jobs:
           {
             echo "APP_HOST_PORT=${{ matrix.app_port }}"
             echo "MANAGEMENT_HOST_PORT=${{ matrix.management_port }}"
-            echo "POSTGRES_EXPORT_PORT=${{ matrix.postgres_port }}"
+            if [[ "${{ matrix.variant }}" != quarkus ]]; then
+              echo "POSTGRES_EXPORT_PORT=${{ matrix.postgres_port }}"
+            fi
             printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 32)"
           } >> "generated/${{ matrix.artifact }}/.env"
           if [[ "${{ matrix.purpose }}" == ai ]]; then
@@ -92,7 +106,9 @@ jobs:
               printf 'PILOT_CALLER_B_TOKEN=%s\n' "$(openssl rand -hex 32)"
             } >> "generated/${{ matrix.artifact }}/.env"
           fi
-          docker compose -f "generated/${{ matrix.artifact }}/compose.yaml" --env-file "generated/${{ matrix.artifact }}/.env" config --quiet
+          if [[ "${{ matrix.variant }}" != quarkus ]]; then
+            docker compose -f "generated/${{ matrix.artifact }}/compose.yaml" --env-file "generated/${{ matrix.artifact }}/.env" config --quiet
+          fi
           docker compose -f "generated/${{ matrix.artifact }}/docker-compose.yml" --env-file "generated/${{ matrix.artifact }}/.env" config --quiet
 
       - name: Check generated starter assets
@@ -110,7 +126,6 @@ jobs:
           test -f "generated/${{ matrix.artifact }}/gradlew.bat"
           test -f "generated/${{ matrix.artifact }}/gradle/wrapper/gradle-wrapper.jar"
           test -f "generated/${{ matrix.artifact }}/gradle/wrapper/gradle-wrapper.properties"
-          test -f "generated/${{ matrix.artifact }}/compose.yaml"
           test -f "generated/${{ matrix.artifact }}/.github/workflows/ci.yml"
           test -f "generated/${{ matrix.artifact }}/.github/workflows/publish.yml"
           test -f "generated/${{ matrix.artifact }}/.github/dependabot.yaml"
@@ -126,14 +141,25 @@ jobs:
           else
             grep -Fxq -- "- Model integration: ollama" "generated/${{ matrix.artifact }}/STARTER.md"
             test -f "generated/${{ matrix.artifact }}/gradle/ai.gradle"
-            test -f "generated/${{ matrix.artifact }}/src/main/resources/application-ai.yaml"
+            if [[ "${{ matrix.variant }}" == quarkus ]]; then
+              grep -Fq 'quarkus-langchain4j-ollama' "generated/${{ matrix.artifact }}/gradle/ai.gradle"
+              test -f "generated/${{ matrix.artifact }}/src/main/resources/application.properties"
+            else
+              test -f "generated/${{ matrix.artifact }}/src/main/resources/application-ai.yaml"
+            fi
             test ! -e "generated/${{ matrix.artifact }}/deploy/helm"
             test -z "$(find "generated/${{ matrix.artifact }}/src" -type f -name '*Customer*' -print -quit)"
           fi
           test -f "generated/${{ matrix.artifact }}/scripts/dev-smoke-test.sh"
           test -f "generated/${{ matrix.artifact }}/scripts/smoke-test.sh"
           test -d "generated/${{ matrix.artifact }}/build/reports/cyclonedx"
-          test -f "generated/${{ matrix.artifact }}/build/reports/jacoco/test/jacocoTestReport.xml"
+          if [[ "${{ matrix.variant }}" == quarkus ]]; then
+            test -s "generated/${{ matrix.artifact }}/build/jacoco-report/jacoco.xml"
+            test -s "generated/${{ matrix.artifact }}/build/reports/cyclonedx/bom.xml"
+            test -f "generated/${{ matrix.artifact }}/build/quarkus-app/quarkus-run.jar"
+          else
+            test -f "generated/${{ matrix.artifact }}/build/reports/jacoco/test/jacocoTestReport.xml"
+          fi
 
       - name: Upload generated quality reports
         if: always()
@@ -143,9 +169,10 @@ jobs:
           path: |
             generated/${{ matrix.artifact }}/build/reports/tests/
             generated/${{ matrix.artifact }}/build/reports/jacoco/
+            generated/${{ matrix.artifact }}/build/jacoco-report/
             generated/${{ matrix.artifact }}/build/reports/cyclonedx/
 
-      - name: Smoke test generated bootRun development path
+      - name: Smoke test generated development server
         run: |
           cd "generated/${{ matrix.artifact }}"
           ./scripts/dev-smoke-test.sh
@@ -161,7 +188,9 @@ jobs:
 
       - name: Helm lint generated starter chart
         if: matrix.purpose == 'api'
-        run: helm lint "generated/${{ matrix.artifact }}/deploy/helm/spring-service-starter"
+        run: |
+          cd "generated/${{ matrix.artifact }}/deploy/helm"
+          helm lint spring-service-starter -f values-dev.yaml
 
       - name: Helm template generated starter chart
         if: matrix.purpose == 'api'

@@ -7,10 +7,13 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 ## [Unreleased]
 
 ### Added
-- Generated `AGENTS.md` guide in `mvc-jpa`, `webflux-r2dbc`, and experimental `mvc-jpa --purpose ai` services summarizing layout, conventions, guardrails, and verification commands for coding agents
+- Experimental `--variant quarkus` API starter with Quarkus 4.0.2.1, PostgreSQL Dev Services, packaged JVM tests, Docker Compose and Helm
+- Experimental `--variant quarkus --purpose ai` for local LangChain4j order support with optional Ollama inference and a paired comparison with Spring AI in `examples/quarkus-ai`
+- Generated `AGENTS.md` guide with layout, conventions, guardrails, and verification commands for coding agents
 - README documentation for Google Antigravity plugin installation (`plugin.json` and `skills/generate-service`), verified with Antigravity CLI `1.6.1` and App `hub-2.42.0`
 
 ### Changed
+- Default to `mvc-jpa` when `--variant` is omitted and record the framework in `STARTER.md` under generation contract 2
 - Upgrade the Gradle wrapper and Docker builder images to 9.9.4
 - Add a Quickstart table to `README.md`, fold plugin maintainer notes into `<details>`, print setup commands after generation, and include a first-resource checklist in API READMEs
 - Preserve existing `.env` files in API setup instructions and distinguish Compose host ports from generated application ports

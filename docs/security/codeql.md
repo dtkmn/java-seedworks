@@ -14,7 +14,9 @@ Each project has its own Java analysis job and result category:
 - `examples/ai-mcp`
 - `variants/mvc-jpa/template`
 - `variants/webflux-r2dbc/template`
+- `variants/quarkus/template`
 - `variants/mvc-jpa/ai` (a composed generated service)
+- `variants/quarkus/ai` (a composed generated service)
 
 Each job scopes its source root to that project, initializes CodeQL in manual
 build mode, then uses Java 21 and the root Gradle wrapper to compile it with `-p`.
@@ -23,12 +25,11 @@ configuration caches disabled ensures that CodeQL observes the compiler.
 Dependencies may still be cached. Tests are compiled for analysis; the existing
 validation workflows run them.
 
-The AI assets are an addition to the MVC scaffold, not a standalone Gradle
-project. Its job generates an independent MVC AI service before initializing
-CodeQL. Its compilation uses the checked-in AI sources and inherited application/
-tracing sources through a temporary Gradle init script, so alerts retain repository
-file locations rather than pointing to uncommitted generated copies. Runtime
-dependency submission uses the composed build so the AI dependency graph is included.
+Each AI job generates a service from the corresponding API template and AI
+assets before initializing CodeQL. A temporary Gradle init script compiles
+the checked-in AI sources and, for MVC, the inherited application and tracing
+sources. Alerts retain repository file locations. Runtime dependency submission
+uses each generated build to include its AI dependencies.
 
 The raw templates deliberately keep `__PACKAGE_NAME__` and `__PACKAGE_PATH__`.
 Those are valid Java identifiers and can be compiled without running the service.

@@ -1,7 +1,8 @@
 # Java Seedworks
 
-Java backend service templates with Spring Boot, PostgreSQL, tests, containers
-and Helm. MVC/JPA is the default; WebFlux/R2DBC supports reactive workloads.
+Generate a Java 21 backend with PostgreSQL, tests and containers. Spring Boot
+MVC/JPA is the default. Choose WebFlux/R2DBC for reactive services or try the
+[experimental Quarkus REST starter](#quarkus).
 
 ## Quickstart — Pick Your Path
 
@@ -12,7 +13,8 @@ and Helm. MVC/JPA is the default; WebFlux/R2DBC supports reactive workloads.
 | **Claude Code** ([details](#claude-code-plugin)) | `claude plugin marketplace add 'dtkmn/java-seedworks#main' && claude plugin install java-seedworks@java-seedworks` | Run `/java-seedworks:generate-service ...` |
 | **Google Antigravity** ([details](#google-antigravity-plugin)) | `agy plugin install https://github.com/dtkmn/java-seedworks` | Ask Antigravity to use `generate-service` |
 
-**Which output should I pick?** Default to **`mvc-jpa` (`api`)** for standard REST services; choose **`webflux-r2dbc` (`api`)** only for a real reactive requirement; try **`mvc-jpa` (`ai`)** for the experimental local-only Ollama order-support workflow. All generated services include an `AGENTS.md` guide so your coding agent knows the service conventions on day 2.
+See [generation choices](#generation-choices) for support levels and the
+experimental local Ollama workflow. Each service includes an `AGENTS.md` guide.
 
 Previously `dtkmn/spring-boot-playground`. Update existing clones with:
 
@@ -25,11 +27,13 @@ follow the [source migration instructions](#codex-plugin) below.
 
 ## Release Scope
 
-This repository provides a reusable Spring service starter. The v1.0 API scope covers service generation, local development, container packaging, and Kubernetes deployment.
+Both maintained Spring Boot 4.2.1 API variants have been validated with PostgreSQL,
+Docker Compose and local Kubernetes. See [adoption guidance](docs/adoption/promotion-brief.md)
+and the [version policy](docs/releases/version-policy.md).
 
-Both variants have been validated as generated services with PostgreSQL, Docker Compose, and local Kubernetes. See [adoption guidance](docs/adoption/promotion-brief.md) and the [version policy](docs/releases/version-policy.md). The current baseline is Java 21 plus Spring Boot 4.2.1.
-
-The default path is `mvc-jpa` with `--purpose api`. `webflux-r2dbc` remains the supported advanced API variant for teams with a real reactive requirement. An experimental MVC/JPA AI purpose adds an order-support workflow for host and local Docker Compose use. Optional integrations under `examples/` remain outside the starter contract.
+The Quarkus 4.0.2.1 JVM starters are experimental and unreleased. Use a checkout
+that includes `variants/quarkus` to try them. Optional integrations under
+`examples/` remain outside the starter contract.
 
 ## Starter Contract
 
@@ -42,7 +46,8 @@ Maintained API outputs provide:
 - test baselines suitable for CI
 - Kubernetes deployment support through Helm
 
-The experimental AI output retains the Java, database, observability, container and test baseline. It uses a local authentication fixture and does not include Helm or production deployment support.
+Both experimental AI starters include PostgreSQL, observability, containers and tests.
+They use local authentication fixtures and omit Helm and production deployment support.
 
 The default starter contract does not include:
 - Kafka and Kafka Streams
@@ -52,29 +57,33 @@ The default starter contract does not include:
 
 ## Generation Choices
 
-Choose `--purpose api|ai`; the default is `api`. The initial AI integration uses
-Ollama, with the installed model and endpoint configured at runtime. MCP is not
-included in generated services.
+Both flags are optional. The defaults are `--variant mvc-jpa` and `--purpose api`.
+The variant selects the framework. With `--purpose ai`, Spring AI is the default.
+Select `--variant quarkus --purpose ai` for Quarkus LangChain4j. WebFlux supports
+API generation only.
 
 | Variant | Purpose | Support | Deployment |
 | --- | --- | --- | --- |
 | `mvc-jpa` | `api` | Primary maintained API | Host, Compose, Helm |
 | `webflux-r2dbc` | `api` | Maintained advanced API | Host, Compose, Helm |
-| `mvc-jpa` | `ai` | Experimental order-support workflow | Host and local Compose |
-| `webflux-r2dbc` | `ai` | Unsupported; rejected before generation | — |
+| [`quarkus`](#quarkus) | `api` | Experimental JVM API | Host, Compose, Helm |
+| `mvc-jpa` | `ai` | Experimental [Spring AI order support](variants/mvc-jpa/ai/README.md) | Host and local Compose |
+| `quarkus` | `ai` | Experimental [LangChain4j order support](variants/quarkus/ai/README.md) | Host and local Compose |
 
-API output omits Spring AI, MCP and AI credential settings. AI output includes
-an opt-in model profile; its default Order API runs without a model but requires
-fresh local authentication tokens. This fixture is not production identity.
+Generated services omit MCP. API output omits AI dependencies and AI credentials.
+Both AI starters run the Order API without a model by default and require fresh
+local authentication tokens. Configure the Ollama model and endpoint at runtime.
 
 ## Repository Layout
 
 - `variants/mvc-jpa`: default API starter plus experimental AI assets
 - `variants/webflux-r2dbc`: supported advanced variant for reactive workloads
+- `variants/quarkus`: experimental REST API with Hibernate ORM Panache and a separate LangChain4j workflow
 - `examples/kafka-basic`: minimal HTTP-to-Kafka example
 - `examples/kafka-streams`: isolated stream-processing example
 - `examples/binance-websocket`: websocket-to-Kafka market-data example
 - `examples/ai-mcp`: REST and read-only MCP example with optional Ollama summaries
+- [`examples/quarkus-ai`](examples/quarkus-ai/README.md): paired comparison of both generated AI starters
 - `deploy/helm/spring-service-starter`: shared Kubernetes deployment chart
 - `docs/adr`: architecture decision records
 - `docs/adoption`: pilot execution guidance
@@ -134,7 +143,7 @@ to extend the application, see the current
 For the reactive variant, choose `--variant webflux-r2dbc` and an unused artifact
 name/output directory. The generation and first-run steps are otherwise the same.
 
-**Use a separate Compose project for API smoke tests.** The optional
+**Use a separate Compose project for Spring API smoke tests.** The optional
 `dev-smoke-test.sh` and `smoke-test.sh` scripts remove the project's containers
 and database volumes before and after each run. Two directories named
 `customer-profile` share the same default Compose project name. Use a disposable
@@ -143,8 +152,10 @@ copy with a unique directory name such as `customer-profile-smoke` and leave
 
 Output is created under `generated/<artifact-id>` by default.
 
-To generate the experimental AI service, start in the repository root
-(`java-seedworks`).
+### Experimental AI starters
+
+Generate the default Spring AI service from the repository root. To try
+Quarkus LangChain4j, replace `--variant mvc-jpa` with `--variant quarkus`.
 
 ```bash
 ./scripts/init-service.sh \
@@ -158,15 +169,16 @@ cd generated/order-support
 ```
 
 Follow **First run** in the generated `README.md` to create private credentials
-and start the Order API. It includes the configured ports in place of the
-placeholders in the [AI README template](variants/mvc-jpa/ai/README.md).
+and start the Order API. For optional local inference, set `OLLAMA_MODEL` to an
+installed model such as `qwen3.5:4b`. Enable `PILOT_AI_ENABLED=true` on Quarkus
+or the `ai` profile on Spring Boot.
 
-You can then opt in to an installed Ollama model. The model classifies a
-question as status, delay reason or clarification.
-Java performs owner-scoped read-only lookups and constructs the factual answer;
-the model receives no application records or authenticated identity and has no
-tools attached. The sample domain and local identity fixture are replaceable
-application code, not a general agent platform.
+The model classifies a question as status, delay reason or clarification.
+Java performs owner-scoped read-only lookups and constructs the factual answer.
+The model receives only the question and classification instructions, without
+application records, authenticated identity or tools.
+
+### Generated service files
 
 The raw templates use the repository's shared Gradle wrapper. The generator
 copies that wrapper into each generated service; do not add separate wrappers
@@ -180,10 +192,10 @@ the `--purpose` option, `STARTER.md` and a bundled license. Copy [LICENSE](LICEN
 into services generated from that tag to retain the starter's copyright and
 permission notice.
 
-Services generated from `main` include the following assets.
+Generated services include the following assets.
 - application code for the selected variant
 - the starter's MIT license and copyright notice
-- `STARTER.md` with the source commit, release status, variant, purpose, model integration, generator contract, and original generation options
+- `STARTER.md` with the source commit, release status, framework, variant, purpose, model integration, generator contract, and original generation options
 - `AGENTS.md` with layout, conventions, guardrails, and commands for coding agents
 - `.dockerignore` and `.gitignore`
 - `gradlew`, `gradlew.bat`, and `gradle/wrapper`
@@ -193,10 +205,10 @@ Services generated from `main` include the following assets.
 - CycloneDX SBOM generation through `./gradlew check`
 - JaCoCo coverage reports from the default test lifecycle
 - `RELEASING.md` with branch and tag rules
-- `compose.yaml` for `bootRun` development services
+- `compose.yaml` for Spring Boot development with `bootRun`, or automatic PostgreSQL Dev Services with `quarkusDev`
 - `docker-compose.yml` for full container smoke validation
 - `scripts/dev-smoke-test.sh` and `scripts/smoke-test.sh`
-- local env template plus opt-in structured logging and OTLP tracing hooks
+- local env template and OTLP tracing hooks, plus an opt-in structured logging profile for Spring Boot
 - digest-pinned distroless Java runtime running as non-root
 - for API output, a vendored Helm chart under `deploy/helm/spring-service-starter` and service-specific values for dev, staging, and prod
 
@@ -205,10 +217,9 @@ to compare starter versions and apply relevant changes while preserving applicat
 
 ## Codex plugin
 
-The Java Seedworks plugin is an experimental plugin for Codex. It can
-generate the same three outputs listed above and help verify them. API support
-and the experimental AI scope remain as documented; plugin use does not add AI
-dependencies to ordinary APIs.
+The experimental Codex plugin generates and verifies services using its bundled
+templates. For unreleased variants, package your local checkout using the
+maintainer instructions below.
 
 Install directly from GitHub without cloning the repository. With a Codex CLI
 providing `plugin add` (validated with 0.163.0):
@@ -280,8 +291,7 @@ Codex.
 ## Claude Code plugin
 
 The experimental Claude Code adapter uses the same `generate-service` skill,
-generator and assets as the Codex plugin. It supports the same three generation
-choices and support boundaries above. Ordinary API output adds no runtime AI.
+generator and assets as the Codex plugin.
 Generation needs Bash and standard Unix tools; Java 21 and Docker are needed
 for the generated checks and application.
 
@@ -300,9 +310,9 @@ Start a new Claude Code session in your workspace, then invoke the skill:
 ```
 
 Choose a new destination outside the plugin installation. The skill gathers
-missing coordinates and runs `./gradlew check bootJar` when prerequisites are
-ready. The API begins with the Customer sample domain; follow the generated
-README to run or adapt it and inspect `STARTER.md` for its source baseline.
+missing coordinates and runs the selected framework's checks and packaging task
+when prerequisites are ready. Follow the generated README to run or adapt the
+Customer API and inspect `STARTER.md` for its source baseline.
 
 <details>
 <summary>Local testing and updates</summary>
@@ -333,9 +343,8 @@ follow the [manual upgrade guide](docs/adoption/upgrading-generated-services.md)
 ## Google Antigravity plugin
 
 The experimental Google Antigravity adapter uses the root `plugin.json`,
-`skills/generate-service`, generator, and packaged assets directly. It supports
-the same three generation choices and support boundaries above; ordinary API
-output adds no runtime AI. Antigravity reads `name`, `version`, `description`,
+`skills/generate-service`, generator, and packaged assets directly.
+Antigravity reads `name`, `version`, `description`,
 `author`, and `repository` from `plugin.json` and ignores Codex-only keys.
 
 Install directly from GitHub with the Antigravity CLI (`agy`):
@@ -387,9 +396,42 @@ Use this when:
 - the team is comfortable with Reactor and reactive persistence
 - non-blocking I/O provides clear value
 
+### `quarkus`
+
+Try the experimental Quarkus 4.0.2.1 JVM API from the repository root with
+JDK 21 and Docker running.
+
+```bash
+./scripts/init-service.sh \
+  --variant quarkus \
+  --service-name customer-rest \
+  --group-id tech.company.platform \
+  --artifact-id customer-rest \
+  --package-name tech.company.platform.customerrest
+cd generated/customer-rest
+./gradlew quarkusDev
+```
+
+Dev Services starts PostgreSQL automatically. Try the seeded
+[Customer API](http://127.0.0.1:8080/api/v1/customers) or open
+[Swagger UI](http://127.0.0.1:8081/q/swagger-ui/) in dev mode. The management
+port also serves [readiness](http://127.0.0.1:8081/q/health/ready) and
+[Prometheus metrics](http://127.0.0.1:8081/q/metrics).
+
+Press Ctrl-C to stop dev mode. Run the checks and build the JVM package from
+the generated directory.
+
+```bash
+./gradlew check quarkusBuild
+```
+
+Configure the service in `src/main/resources/application.properties`. For Docker
+Compose, copy `.env.example` to `.env` if needed, set a unique `POSTGRES_PASSWORD`
+and run `docker compose up --build`. See the [Quarkus starter guide](variants/quarkus/template/README.md).
+
 ## Examples
 
-Examples are runnable, isolated projects. They exist to show how to add optional integrations without forcing those choices into every new service.
+Examples are runnable, isolated projects outside the generator.
 
 Run the Kafka Basic example from the repository root.
 
@@ -401,11 +443,19 @@ cd examples/kafka-basic && docker compose --env-file .env up --build
 
 ## Kubernetes And Helm
 
-The supported Kubernetes deployment path for maintained API output lives in
-`deploy/helm/spring-service-starter`. Experimental AI output does not copy this
-chart or advertise Kubernetes deployment support.
+All API variants share `deploy/helm/spring-service-starter`. AI output omits
+Helm. For Quarkus, pass the generated values file to select the Quarkus probes
+and runtime configuration. Preview the manifest from the generated service root.
+
+```bash
+helm template customer-rest deploy/helm/spring-service-starter -f deploy/helm/values-dev.yaml
+```
+
+For a Quarkus deployment, set `secrets.existingSecret` to a Secret containing
+`QUARKUS_DATASOURCE_USERNAME` and `QUARKUS_DATASOURCE_PASSWORD`.
 
 Supported chart contract:
+- `framework` (defaults to `spring-boot`)
 - `image.repository`
 - `image.tag`
 - `service.port`
@@ -432,7 +482,7 @@ Supported chart contract:
 Default deployment assumptions:
 - external PostgreSQL
 - no bundled Kafka
-- Actuator-backed health probes
+- Spring Boot Actuator health probes or Quarkus SmallRye Health probes
 - HPA support is optional and disabled by default
 - Java 25 migration remains a separate modernization tranche
 

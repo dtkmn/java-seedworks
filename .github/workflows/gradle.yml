@@ -37,7 +37,11 @@ jobs:
           - examples/ai-mcp
           - variants/mvc-jpa/template
           - variants/webflux-r2dbc/template
+          - variants/quarkus/template
           - variants/mvc-jpa/ai
+          - variants/quarkus/ai
+    env:
+      RUNTIME_CONFIGURATION: ${{ startsWith(matrix.project, 'variants/quarkus/') && 'quarkusProdRuntimeClasspathConfiguration' || 'runtimeClasspath' }}
     steps:
       - uses: actions/checkout@v7
 
@@ -50,40 +54,43 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          # The composed AI service has no committed manifest to update.
-          dependency-graph: ${{ matrix.project == 'variants/mvc-jpa/ai' && 'generate' || 'generate-and-submit' }}
+          # Composed AI services have no committed manifest to update.
+          dependency-graph: ${{ endsWith(matrix.project, '/ai') && 'generate' || 'generate-and-submit' }}
           dependency-graph-continue-on-failure: false
-          dependency-graph-include-configurations: runtimeClasspath
+          dependency-graph-include-configurations: ${{ env.RUNTIME_CONFIGURATION }}
 
       - name: Resolve runtime dependencies
         env:
           PROJECT_DIR: ${{ matrix.project }}
         run: |
-          if [[ "$PROJECT_DIR" == variants/mvc-jpa/ai ]]; then
+          if [[ "$PROJECT_DIR" == variants/*/ai ]]; then
+            variant=${PROJECT_DIR#variants/}
+            variant=${variant%/ai}
             ./scripts/init-service.sh \
-              --variant mvc-jpa --purpose ai \
-              --service-name dependency-mvc-ai --group-id tech.example \
-              --artifact-id dependency-mvc-ai --package-name tech.example.dependencymvcai \
-              --output-dir generated/dependency-mvc-ai
-            PROJECT_DIR=generated/dependency-mvc-ai
+              --variant "$variant" --purpose ai \
+              --service-name dependency-ai --group-id tech.example \
+              --artifact-id dependency-ai --package-name tech.example.dependencyai \
+              --output-dir generated/dependency-ai
+            PROJECT_DIR=generated/dependency-ai
+            echo "AI_RUNTIME_GROUP=$variant-ai-runtime" >> "$GITHUB_ENV"
           fi
-          ./gradlew -p "$PROJECT_DIR" dependencies --configuration runtimeClasspath --no-daemon
+          ./gradlew -p "$PROJECT_DIR" dependencies --configuration "$RUNTIME_CONFIGURATION" --no-daemon
 
       - name: Submit composed AI runtime dependency group
-        if: matrix.project == 'variants/mvc-jpa/ai'
+        if: endsWith(matrix.project, '/ai')
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           snapshot="$DEPENDENCY_GRAPH_REPORT_DIR/$GITHUB_DEPENDENCY_GRAPH_JOB_CORRELATOR.json"
-          prepared="$RUNNER_TEMP/mvc-jpa-ai-runtime.json"
+          prepared="$RUNNER_TEMP/$AI_RUNTIME_GROUP.json"
           # Keep the resolved graph and snapshot identity, without an uncommitted file target.
-          jq -e '
+          jq -e --arg group "$AI_RUNTIME_GROUP" '
             if (.manifests | length) != 1 or
-               ([.manifests[].file.source_location] != ["generated/dependency-mvc-ai/settings.gradle"])
+               ([.manifests[].file.source_location] != ["generated/dependency-ai/settings.gradle"])
             then error("Expected the composed AI service snapshot")
             else
-              .manifests = {"mvc-jpa-ai-runtime": (
-                .manifests[] | .name = "mvc-jpa-ai-runtime" | del(.file)
+              .manifests = {($group): (
+                .manifests[] | .name = $group | del(.file)
               )}
             end
           ' "$snapshot" > "$prepared"

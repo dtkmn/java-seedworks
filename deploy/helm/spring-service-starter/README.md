@@ -1,8 +1,11 @@
 # spring-service-starter Helm Chart
 
-This chart is the supported Kubernetes deployment path for starter-generated services.
+The shared chart keeps its original name and Spring Boot defaults. Generated
+Quarkus services select the experimental Quarkus settings through their
+`deploy/helm/values-*.yaml` overrides.
 
 Expected contract:
+- `framework` (`spring-boot` or `quarkus`)
 - `image.repository`
 - `image.tag`
 - `service.port`
@@ -36,13 +39,17 @@ Defaults:
 
 When `secrets.existingSecret` is set, the deployment reads all key/value pairs from that secret through `envFrom`.
 
-The starter variants expect these database secrets:
+Spring Boot services expect these database secrets:
 - `POSTGRES_USER`
 - `POSTGRES_PASSWORD`
 
-Optional application secrets can be added to the same secret.
+Quarkus services use `QUARKUS_DATASOURCE_USERNAME` and
+`QUARKUS_DATASOURCE_PASSWORD`. With `postgres.enabled=true`, the chart builds
+`QUARKUS_DATASOURCE_JDBC_URL` from the configured database host, port and name.
+Quarkus probes use `/q/health/started`, `/q/health/live` and `/q/health/ready` on
+the management port. Optional application secrets can be added to the same Secret.
 
-## Example
+## Spring Boot example
 
 ```bash
 kubectl create secret generic customer-profile-db \
@@ -58,4 +65,5 @@ helm upgrade --install customer-profile deploy/helm/spring-service-starter \
   --set postgres.database=customer_profile
 ```
 
-The same chart contract is intended to work for both `mvc-jpa` and `webflux-r2dbc` services.
+For a generated service use its own `-f deploy/helm/values-dev.yaml` to select
+the correct framework, ports and Secret name.

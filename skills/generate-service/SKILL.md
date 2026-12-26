@@ -1,6 +1,6 @@
 ---
 name: generate-service
-description: Generate and verify a new Java Seedworks service from the bundled Spring MVC/JPA or WebFlux/R2DBC starter, with an optional experimental MVC AI purpose.
+description: Generate and verify a Java Seedworks service using Spring Boot MVC/JPA, WebFlux/R2DBC or experimental Quarkus REST. Includes experimental local Ollama workflows with Spring AI and Quarkus LangChain4j.
 ---
 
 # Generate a service
@@ -10,14 +10,18 @@ this skill use the same templates and generation contract.
 
 ## Choose the output
 
-Default to `mvc-jpa` and purpose `api`. Use `webflux-r2dbc` for an explicit
-reactive requirement.
+Default to `mvc-jpa` and purpose `api`. Select `webflux-r2dbc` for a reactive
+requirement and `quarkus` for Quarkus REST. The variant determines the framework.
+For AI, default to `mvc-jpa` with `--purpose ai`. Use `--variant quarkus --purpose ai`
+when the user selects Quarkus LangChain4j. WebFlux supports API generation only.
 
 | Variant | Purpose | Support |
 | --- | --- | --- |
-| `mvc-jpa` | `api` | Maintained; host, Compose, Helm |
-| `webflux-r2dbc` | `api` | Maintained; host, Compose, Helm |
-| `mvc-jpa` | `ai` | Experimental order-support example; host/local Compose |
+| `mvc-jpa` | `api` | Maintained API with host, Compose and Helm support |
+| `webflux-r2dbc` | `api` | Maintained API with host, Compose and Helm support |
+| `quarkus` | `api` | Experimental JVM API with Dev Services, Compose and Helm |
+| `mvc-jpa` | `ai` | Experimental Spring AI order support for host and local Compose |
+| `quarkus` | `ai` | Experimental LangChain4j order support for host and local Compose |
 
 API output starts with the Customer sample domain. A project name does not
 replace that sample with a custom business API; explain the starting domain and
@@ -80,16 +84,24 @@ reconstructing the starter with model-written replacement files.
 
 ## Verify and hand off
 
-Read the generated `README.md` and `STARTER.md`. With a Java 21 JDK and a running
-Docker engine, run `./gradlew check bootJar` once from the generated directory.
-Integration tests use disposable PostgreSQL containers. Follow the README for
-first-run configuration and Compose v2 commands. If prerequisites are unavailable,
-keep the generated project and report the checks that could not run.
+Read the generated `README.md` and `STARTER.md`. With JDK 21 and Docker running,
+run the matching verification command once from the generated directory.
+
+| Framework in `STARTER.md` | Verify | Develop |
+| --- | --- | --- |
+| `spring-boot` | `./gradlew check bootJar` | `./gradlew bootRun` |
+| `quarkus` | `./gradlew check quarkusBuild` | `./gradlew quarkusDev` |
+
+Integration tests use disposable PostgreSQL containers. Quarkus Dev Services
+starts PostgreSQL automatically. Quarkus Compose requires `POSTGRES_PASSWORD`
+in the local `.env`. Follow the generated README for first-run configuration.
+If prerequisites are unavailable, keep the generated project and report the
+checks that could not run.
 
 Model inference remains opt-in. Tool installation, model downloads, deployment
 and Git publication require their own user request; they are not generation steps.
 
-Report the absolute output path, selected variant/purpose and coordinates,
+Report the absolute output path, framework, selected variant/purpose and coordinates,
 verification results and relevant first-run commands. Describe source version,
 commit and working-tree state as recorded in `STARTER.md`; a development plugin
 version does not establish a released starter baseline.
