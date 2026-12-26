@@ -33,6 +33,9 @@ dependencies {
         implementation('at.yawk.lz4:lz4-java:1.16.0') {
             because 'Kafka brings an LZ4 version affected by published security advisories'
         }
+        implementation('org.xerial.snappy:snappy-java:1.1.10.13') {
+            because 'Kafka brings a Snappy version affected by published security advisories'
+        }
         testImplementation('org.apache.commons:commons-compress:1.28.0') {
             because 'Testcontainers 1.21.x brings an older commons-compress version with published advisories'
         }
