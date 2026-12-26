@@ -18,6 +18,11 @@
       "type": "integer",
       "minimum": 1
     },
+    "preStopDelaySeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 29
+    },
     "image": {
       "type": "object",
       "additionalProperties": false,

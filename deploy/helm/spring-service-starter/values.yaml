@@ -3,6 +3,7 @@ fullnameOverride: ""
 framework: spring-boot
 
 replicaCount: 1
+preStopDelaySeconds: 2
 
 image:
   repository: ghcr.io/example-org/example-service
