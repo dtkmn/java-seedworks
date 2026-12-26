@@ -19,11 +19,11 @@ Summarize the results in the existing pilot or release tracker. A `Pilot Feedbac
 ## Pilot Steps
 
 1. Generate the service from the repository root with `./scripts/init-service.sh`.
-2. Follow its generated README to set up a local `.env`. Quarkus Compose requires a `POSTGRES_PASSWORD`.
+2. Follow its generated README to set up a local `.env`. Use a unique `POSTGRES_PASSWORD` for Compose.
 3. From the generated service directory, reach a local green path:
    - `./gradlew check --no-daemon`
-   - `docker compose -f compose.yaml --env-file .env config` for Spring Boot only. Quarkus uses Dev Services.
-   - `docker compose -f docker-compose.yml --env-file .env config`
+   - `docker compose -f compose.yaml --env-file .env config --quiet` for Spring Boot only. Quarkus uses Dev Services.
+   - `docker compose -f docker-compose.yml --env-file .env config --quiet`
    - `./scripts/dev-smoke-test.sh`
    - `./scripts/smoke-test.sh`
 4. For API trials, deploy with the generated Helm chart. For Quarkus, use `-f deploy/helm/values-dev.yaml` to select the runtime and probes. AI trials stay local. Check caller isolation and the Order API with inference disabled before optionally running `./gradlew ollamaTest` with an installed model.

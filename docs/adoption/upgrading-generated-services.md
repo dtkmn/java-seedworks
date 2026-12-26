@@ -122,8 +122,11 @@ Start Docker, then run `./gradlew check bootJar` for Spring Boot or
 `./gradlew check quarkusBuild` for Quarkus from the application directory.
 Exercise affected application behavior and add coverage where
 needed. If Compose, container, or Helm assets changed, also validate that workflow
-with disposable data and the application's own configuration. The starter's smoke
-scripts run Compose `down -v`; use a disposable copy, not a development database.
+with disposable data and the application's own configuration. Current Spring
+API smoke scripts isolate each run in a new Compose project. Older scripts may
+remove your development database with `down -v`. Use a disposable copy for those
+scripts. The new setup command preserves existing `.env` files. If you used the
+old example password, rotate it in PostgreSQL and update `.env` to match.
 
 Append an upgrade note to the application's `STARTER.md` with the target commit or
 release, the areas adopted, any deferred changes, and the validation performed.

@@ -93,8 +93,8 @@ run the matching verification command once from the generated directory.
 | `quarkus` | `./gradlew check quarkusBuild` | `./gradlew quarkusDev` |
 
 Integration tests use disposable PostgreSQL containers. Quarkus Dev Services
-starts PostgreSQL automatically. Quarkus Compose requires `POSTGRES_PASSWORD`
-in the local `.env`. Follow the generated README for first-run configuration.
+starts PostgreSQL automatically. Follow the generated README to set up a private
+`.env` with a unique `POSTGRES_PASSWORD` before starting Spring Boot or Compose.
 If prerequisites are unavailable, keep the generated project and report the
 checks that could not run.
 

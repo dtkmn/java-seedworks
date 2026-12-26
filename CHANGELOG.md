@@ -13,11 +13,23 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 - README documentation for Google Antigravity plugin installation (`plugin.json` and `skills/generate-service`), verified with Antigravity CLI `1.6.1` and App `hub-2.42.0`
 
 ### Changed
+- Give shell port overrides precedence over `.env` in Spring API smoke scripts
+- Delay SIGTERM by two seconds during API pod termination on Kubernetes 1.34+ so routing can update. Set Helm's `preStopDelaySeconds` to `0` to disable the delay
+- Let the Quarkus API finish active HTTP requests for up to 10 seconds during shutdown
 - Default to `mvc-jpa` when `--variant` is omitted and record the framework in `STARTER.md` under generation contract 2
 - Upgrade the Gradle wrapper and Docker builder images to 9.9.4
 - Add a Quickstart table to `README.md`, fold plugin maintainer notes into `<details>`, print setup commands after generation, and include a first-resource checklist in API READMEs
 - Preserve existing `.env` files in API setup instructions and distinguish Compose host ports from generated application ports
 - Override `r2dbc-postgresql` to `1.1.4.RELEASE` in the WebFlux/R2DBC starter and remove the temporary `scram-client` 3.4 constraint (driver now ships SCRAM 3.4 directly for CVE-2026-53712)
+
+### Fixed
+- Return 404 problem details for missing MVC resources, including requests sent to the wrong port
+- Use the R2DBC pool's built-in retries to recover from dropped idle PostgreSQL connections in WebFlux before executing SQL
+- Isolate Spring API smoke tests in disposable Compose projects so cleanup leaves development databases intact
+- Bind Spring API development listeners and Compose ports to loopback by default and generate a private PostgreSQL password on first setup
+- Return 400, 405 or 415 for invalid MVC requests and validate both customer names against the 255-character limit in both Spring APIs
+- Preserve Spring's HTTP error headers and keep Java class names out of WebFlux 415 responses
+- Return the supported methods for each Quarkus customer route in the `Allow` header on 405 and `OPTIONS` responses
 
 ## [1.1.0] - 2026-12-19
 
