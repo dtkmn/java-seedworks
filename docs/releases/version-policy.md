@@ -6,7 +6,7 @@ This document keeps the starter from drifting into accidental legacy. Dependency
 
 ## Current Baseline
 
-Updated December 20, 2026.
+Updated December 23, 2026.
 
 | Layer | Default | Status |
 | --- | --- | --- |
@@ -15,7 +15,9 @@ Updated December 20, 2026.
 | Gradle | 9.9.4 | Current wrapper and Docker builder baseline |
 | PostgreSQL | 17 | Local and integration-test baseline |
 | Runtime image | Distroless Java 21 on Debian 13 | Digest-pinned, non-root baseline |
-| Spring AI | 2.1.1 | Experimental (`--purpose ai` and `examples/ai-mcp` only; outside the `--purpose api` contract) |
+| Quarkus | 4.0.2.1 | Experimental JVM alternative to Spring Boot |
+| Spring AI | 2.1.1 | Experimental in `--variant mvc-jpa --purpose ai` and `examples/ai-mcp` |
+| Quarkus LangChain4j | Managed by the Quarkus platform | Experimental in `--variant quarkus --purpose ai` |
 | Java 25 | Future migration tranche | Not the default yet |
 
 References:

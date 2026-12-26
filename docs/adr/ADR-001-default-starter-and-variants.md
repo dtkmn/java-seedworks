@@ -9,6 +9,8 @@ The repository started as a broad Spring playground. That shape is poor for a go
 ## Decision
 - `mvc-jpa` is the default starter.
 - `webflux-r2dbc` is a supported advanced variant.
+- `quarkus` is an experimental JVM variant. The variant selects the framework.
+- `--purpose ai` selects local order support with Spring AI on `mvc-jpa` or LangChain4j on `quarkus`. Both AI starters are experimental and opt in to Ollama at runtime.
 - Optional integrations belong in `examples/`, not in the starter core.
 
 ## Consequences

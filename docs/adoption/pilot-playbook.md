@@ -12,32 +12,34 @@ Summarize the results in the existing pilot or release tracker. A `Pilot Feedbac
 - The target variant is clear:
   - `mvc-jpa` for the default service path
   - `webflux-r2dbc` for reactive-variant validation or a service with a reactive requirement
-- Docker Compose and a local or development Kubernetes cluster are available.
+  - `quarkus` for an experimental Quarkus JVM trial
+- Use `--purpose ai` with `mvc-jpa` or `quarkus` to trial local order support.
+- Docker Compose is available. API trials also use a local or development Kubernetes cluster.
 
 ## Pilot Steps
 
 1. Generate the service from the repository root with `./scripts/init-service.sh`.
-2. Follow its generated README and copy `.env.example` to `.env` for local configuration.
+2. Follow its generated README to set up a local `.env`. Quarkus Compose requires a `POSTGRES_PASSWORD`.
 3. From the generated service directory, reach a local green path:
    - `./gradlew check --no-daemon`
-   - `docker compose -f compose.yaml --env-file .env config`
+   - `docker compose -f compose.yaml --env-file .env config` for Spring Boot only. Quarkus uses Dev Services.
    - `docker compose -f docker-compose.yml --env-file .env config`
    - `./scripts/dev-smoke-test.sh`
    - `./scripts/smoke-test.sh`
-4. Deploy the service with its Helm chart to a local or development cluster.
+4. For API trials, deploy with the generated Helm chart. For Quarkus, use `-f deploy/helm/values-dev.yaml` to select the runtime and probes. AI trials stay local. Check caller isolation and the Order API with inference disabled before optionally running `./gradlew ollamaTest` with an installed model.
 5. Verify the API, validation errors, health and metrics endpoints, and data persistence after an application restart. For WebFlux, include concurrent requests.
 6. Record necessary changes, missing assets, and follow-up findings. Commit the service to its own repository if adopting it for ongoing work.
 
 ## Success Measures
 
 - The service reaches local green without modifying starter internals.
-- The service deploys with the vendored Helm chart.
+- API services deploy with the vendored Helm chart.
 - No blocker forces a fork away from the starter contract.
 - All deviations are documented with issue links or explicit acceptance.
 
 ## Required Evidence
 
-- Variant used
+- Variant and purpose used
 - Starter revision and commands or CI runs used
 - Test, smoke-test, deployment, and API verification results
 - Confirmation that SBOM and coverage reports were produced

@@ -9,7 +9,7 @@ Record the release decision and validation summary in a release tracking issue, 
 ## Entry Criteria
 
 - `CHANGELOG.md` describes the planned release scope.
-- Both variants have accepted generated-service trial results, from local validation or service adoption.
+- Both maintained Spring Boot API variants have accepted generated-service trial results, from local validation or service adoption.
 - Contract Validation, Repository Validation, Starter Validation, and CodeQL are green on `dev`.
 - `main` is reserved for stabilized release promotions only.
 - Blocking findings are fixed; accepted limitations and known dependency advisories are recorded with their scope and follow-up.
@@ -31,7 +31,7 @@ Record the release decision and validation summary in a release tracking issue, 
 ./.github/scripts/validate-repository.sh
 ```
 
-- Starter builds pass locally or in CI. Generate fresh services first; raw templates contain placeholders. Run from the repository root, using output directories that do not already exist:
+- Starter builds pass locally or in CI. To check the maintained Spring Boot APIs locally, generate fresh services from the repository root in new output directories.
 
 ```bash
 for variant in mvc-jpa webflux-r2dbc; do
@@ -46,9 +46,9 @@ for variant in mvc-jpa webflux-r2dbc; do
 done
 ```
 
-- The `Starter Validation` workflow passes for both `mvc-jpa` and `webflux-r2dbc`.
-- Generated starters pass build, Docker Compose config validation, development smoke test, packaged-container smoke test, Helm lint, and Helm template.
-- Generated starters produce test, JaCoCo, and CycloneDX report output under `generated/<artifact>/build/reports/`.
+- The `Starter Validation` workflow passes for all three API variants and the experimental Spring AI and Quarkus LangChain4j services.
+- Generated services pass build, Docker Compose configuration and both smoke tests. Only API output includes Helm lint and rendering checks.
+- Test and CycloneDX reports appear under `generated/<artifact>/build/reports/`. JaCoCo reports appear in `build/reports/jacoco/` for Spring Boot and `build/jacoco-report/` for Quarkus.
 - Generated runtime Docker images use the pinned non-root distroless base and pass packaged-container smoke tests.
 - Any service that cannot use the default distroless runtime has a reviewed exception and dedicated runtime smoke coverage.
 

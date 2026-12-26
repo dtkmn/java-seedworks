@@ -2,7 +2,7 @@
 
 ## Status
 
-The starter's [v1.1.0 release](https://github.com/dtkmn/java-seedworks/releases/tag/v1.1.0) is available. Both variants have passed generated-service trials covering tests, Docker Compose, Kubernetes deployment, API behavior, and persistence after restart.
+The starter's [v1.1.0 release](https://github.com/dtkmn/java-seedworks/releases/tag/v1.1.0) is available. Both Spring Boot API variants have passed generated-service trials covering tests, Docker Compose, Kubernetes deployment, API behavior, and persistence after restart.
 
 These checks establish a working baseline. Each adopting service still needs its own production configuration and operational review.
 
@@ -33,6 +33,8 @@ Service-specific responsibilities include:
 
 - `mvc-jpa` is the default path.
 - `webflux-r2dbc` requires an explicit reactive requirement.
+- The [Quarkus JVM starters](../../README.md#generation-choices) are experimental and outside the v1.1.0 validation scope.
+- Both [AI starters](../../README.md#experimental-ai-starters) support local trials only.
 - Examples are recipes, not starter contract.
 - Teams may add Kafka, websocket ingestion, or other integrations after generation, but those choices must not move into the default starter without adoption evidence.
 - A generated service can be evaluated locally before creating a separate repository. Record changes needed for adoption so recurring gaps can be fixed in the starter.
@@ -41,7 +43,7 @@ Service-specific responsibilities include:
 
 Follow the [release readiness checklist](../releases/release-readiness-checklist.md). In particular:
 
-1. Both generated variants pass `check`, Docker Compose validation, smoke tests, and Helm rendering in CI.
+1. Both maintained Spring Boot API variants pass `check`, Docker Compose validation, smoke tests, and Helm rendering in CI.
 2. Generated services produce coverage and SBOM artifacts through CI.
 3. Container images use the digest-pinned, non-root distroless runtime, with any exception documented and tested.
 4. Validation findings and known dependency advisories are reviewed before release.

@@ -28,17 +28,19 @@ Pretending otherwise would be sloppy. This baseline improves visibility and defa
 
 ## Dependency Graph and AI Updates
 
-Runtime dependency submission covers both API templates, the maintained examples,
-and the generated MVC AI composition. The AI graph is submitted as the logical
-group `mvc-jpa-ai-runtime`, without a file location: its generated build directory
-is not committed and cannot be an update target in a fresh checkout.
+Runtime dependency submission covers all three API templates, the maintained
+examples and both generated AI services. The Quarkus graphs and CycloneDX
+XML report use `quarkusProdRuntimeClasspathConfiguration` for the packaged JVM
+application. The AI dependency groups `mvc-jpa-ai-runtime` and `quarkus-ai-runtime`
+omit file locations because their generated build directories are uncommitted.
 
-Dependabot continues to update the committed API and example manifests. For an
-alert in the composed AI graph, update the owning source manually: the Spring AI
-BOM in `variants/mvc-jpa/ai/gradle/ai.gradle`, or the shared dependencies in
-`variants/mvc-jpa/template/build.gradle`. Generate a service with
-`--variant mvc-jpa --purpose ai`, resolve its runtime dependencies, and run its tests to verify the
-fixed version. Do not add generated services to Dependabot's configured directories.
+Dependabot updates the committed API and example manifests. For an AI alert,
+check `variants/<variant>/ai/gradle/ai.gradle` and the shared template build.
+MVC pins the Spring AI BOM in the AI script. Quarkus aligns the LangChain4j BOM
+with `quarkusVersion` in `variants/quarkus/template/gradle.properties`.
+Regenerate the affected variant with `--purpose ai`, resolve its runtime dependencies
+and run its tests to verify the fix. Keep generated services out of Dependabot's
+configured directories.
 Submitted Gradle dependency alerts do not always support automatic security PRs;
 see the [Gradle dependency submission FAQ](https://github.com/gradle/actions/blob/main/docs/dependency-submission-faq.md#how-can-i-use-dependabot-security-updates-to-generate-a-pr-to-update-my-vulnerable-dependencies).
 

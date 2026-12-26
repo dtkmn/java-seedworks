@@ -2,9 +2,11 @@
 
 ## Audience
 
-This starter supports developers and teams building Spring services. Its maintained scope covers API generation, both API variants, local development assets, and the shared Helm chart. MVC/JPA AI generation is experimental and scoped to host and local Docker Compose use.
+Java Seedworks supports teams building Java backend services. The maintained
+scope covers both Spring Boot API variants, local development assets and the
+shared Helm chart. The Quarkus API and both AI starters are experimental.
 
-Both variants are validated using generated services with PostgreSQL, Docker Compose, and local Kubernetes. See [adoption guidance](docs/adoption/promotion-brief.md) for checks in a service's target environment.
+Both Spring Boot API variants are validated using generated services with PostgreSQL, Docker Compose, and local Kubernetes. See [adoption guidance](docs/adoption/promotion-brief.md) for checks in a service's target environment.
 
 ## Update Cadence
 
@@ -34,11 +36,12 @@ See `docs/releases/version-policy.md` for baseline and migration rules.
 
 - `mvc-jpa` / `--purpose api`: primary supported path
 - `webflux-r2dbc` / `--purpose api`: supported advanced variant
-- `mvc-jpa` / `--purpose ai`: experimental, best-effort host/Compose support; no Helm or production identity commitment
+- `quarkus` / `--purpose api`: experimental Quarkus 4.0.2.1 JVM starter with best-effort support for Dev Services, Compose and Helm
+- `mvc-jpa` or `quarkus` / `--purpose ai`: experimental Spring AI or Quarkus LangChain4j order support on the host and local Compose only, without Helm or production identity
 - `examples/`: reference only, best-effort support
 
-The AI output uses one Ollama classification call followed by Java-owned,
-owner-scoped read-only lookups. Its two-token authentication is a local fixture.
+Both AI starters use at most one Ollama classification call followed by
+owner-scoped read-only lookups in Java. Two-token authentication is a local fixture.
 Model requests are opt-in; regular checks use a fake model endpoint. Other model
 choices require their own live evaluation, and passing sample questions does not
 establish general language accuracy. No response-time or model-availability
