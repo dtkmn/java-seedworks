@@ -38,7 +38,9 @@ jobs:
           - examples/ai-mcp
           - variants/mvc-jpa/template
           - variants/webflux-r2dbc/template
+          - variants/quarkus/template
           - variants/mvc-jpa/ai
+          - variants/quarkus/ai
     steps:
       - uses: actions/checkout@v7
 
@@ -82,6 +84,26 @@ jobs:
           }
           SOURCES
             echo "source_root=." >> "$GITHUB_OUTPUT"
+          elif [[ "$PROJECT_DIR" == variants/quarkus/ai ]]; then
+            echo "source_root=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+            ./scripts/init-service.sh \
+              --variant quarkus --purpose ai \
+              --service-name codeql-quarkus-ai --group-id tech.example \
+              --artifact-id codeql-quarkus-ai --package-name tech.example.codeqlquarkusai \
+              --output-dir generated/codeql-quarkus-ai
+            PROJECT_DIR=generated/codeql-quarkus-ai
+            cat > "$PROJECT_DIR/checked-in-sources.gradle" <<'SOURCES'
+          allprojects {
+              afterEvaluate {
+                  def ai = new File(System.getenv('STARTER_SOURCE_DIR'), 'variants/quarkus/ai/src')
+                  [compileJava: 'main', compileTestJava: 'test', compileIntegrationTestJava: 'integrationTest'].each { taskName, source ->
+                      tasks.named(taskName) {
+                          setSource(fileTree(new File(ai, source + '/java')))
+                      }
+                  }
+              }
+          }
+          SOURCES
           else
             echo "source_root=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           fi
@@ -100,8 +122,11 @@ jobs:
           STARTER_SOURCE_DIR: ${{ github.workspace }}
         run: |
           source_options=()
+          if [[ "$PROJECT_DIR" == variants/quarkus/template || "$PROJECT_DIR" == generated/codeql-quarkus-ai ]]; then
+            source_options+=(compileIntegrationTestJava)
+          fi
           if [[ -f "$PROJECT_DIR/checked-in-sources.gradle" ]]; then
-            source_options=(-I "$STARTER_SOURCE_DIR/$PROJECT_DIR/checked-in-sources.gradle")
+            source_options+=(-I "$STARTER_SOURCE_DIR/$PROJECT_DIR/checked-in-sources.gradle")
           fi
           ./gradlew -p "$PROJECT_DIR" clean compileJava compileTestJava \
             "${source_options[@]}" \
