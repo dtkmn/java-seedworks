@@ -184,12 +184,16 @@ kubectl create secret generic __ARTIFACT_ID__-db \
   --from-literal=POSTGRES_PASSWORD=change-me
 ```
 
-Render or deploy with Helm:
+For new installs, choose a Helm release name unique to the namespace and no
+longer than 53 characters. Start with a lowercase letter for compatibility
+with older Kubernetes clusters. If needed, change only `release` below
+(for example, `svc-123`). For upgrades, keep the existing release name.
 
 ```bash
+release=__ARTIFACT_ID__
 helm lint deploy/helm/spring-service-starter
-helm template __ARTIFACT_ID__ deploy/helm/spring-service-starter -f deploy/helm/values-dev.yaml
-helm upgrade --install __ARTIFACT_ID__ deploy/helm/spring-service-starter \
+helm template "$release" deploy/helm/spring-service-starter -f deploy/helm/values-dev.yaml
+helm upgrade --install "$release" deploy/helm/spring-service-starter \
   -f deploy/helm/values-dev.yaml \
   --set image.repository=ghcr.io/your-org/__ARTIFACT_ID__ \
   --set image.tag=latest
