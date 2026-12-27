@@ -58,9 +58,9 @@ jobs:
 
       - name: Helm template
         run: |
-          helm template ${GITHUB_REPOSITORY##*/} deploy/helm/spring-service-starter \
+          helm template smoke deploy/helm/spring-service-starter \
             -f deploy/helm/values-dev.yaml \
-            --set image.repository=ghcr.io/${GITHUB_REPOSITORY} \
+            --set image.repository="ghcr.io/${GITHUB_REPOSITORY,,}" \
             --set image.tag=${GITHUB_REF_NAME}
 
       - name: Log in to GHCR
