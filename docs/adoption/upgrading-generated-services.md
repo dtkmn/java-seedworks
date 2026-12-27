@@ -120,13 +120,19 @@ and does not supply a Helm deployment to replace an application's existing one.
 
 Start Docker, then run `./gradlew check bootJar` for Spring Boot or
 `./gradlew check quarkusBuild` for Quarkus from the application directory.
-Exercise affected application behavior and add coverage where
-needed. If Compose, container, or Helm assets changed, also validate that workflow
-with disposable data and the application's own configuration. Current Spring
-API smoke scripts isolate each run in a new Compose project. Older scripts may
-remove your development database with `down -v`. Use a disposable copy for those
-scripts. The new setup command preserves existing `.env` files. If you used the
-old example password, rotate it in PostgreSQL and update `.env` to match.
+Exercise any changed Compose, container or Helm assets with the application's
+own configuration. To test an upgrade, run the old build against a disposable
+database, create a record through the API and save its ID. Run the upgraded
+build against **the same database**. Read the record back, exercise a local
+customization and verify that a new write succeeds. Check that existing Flyway
+versions and checksums are unchanged.
+
+Run smoke tests separately. Current Spring API scripts create a fresh Compose
+project. Older scripts may run `down -v` on the active project. Give them a
+unique disposable project and check for `COMPOSE_PROJECT_NAME` overrides in the
+shell and `.env`. The generated Spring Compose files now require
+`POSTGRES_PASSWORD`. If you used the old default, rotate it in PostgreSQL and
+provide the new password to both the application and Flyway.
 
 Append an upgrade note to the application's `STARTER.md` with the target commit or
 release, the areas adopted, any deferred changes, and the validation performed.

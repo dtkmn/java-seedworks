@@ -99,20 +99,24 @@ On shutdown, the API waits up to 10 seconds for active HTTP requests to finish.
 To adjust the timeout, set `QUARKUS_SHUTDOWN_TIMEOUT` in the chart's `env` map.
 Leave enough time for the JVM to exit within the pod's termination grace period.
 
-Preview the manifests locally.
+For new installs, choose a Helm release name unique to the namespace and no
+longer than 53 characters. Start with a lowercase letter for compatibility
+with older Kubernetes clusters. If needed, change only `release` below
+(for example, `svc-123`). For upgrades, keep the existing release name.
 
 ```bash
+release=__ARTIFACT_ID__
 chart=deploy/helm/spring-service-starter
 helm lint "$chart" -f deploy/helm/values-dev.yaml
-helm template __ARTIFACT_ID__ "$chart" -f deploy/helm/values-dev.yaml
+helm template "$release" "$chart" -f deploy/helm/values-dev.yaml
 ```
 
 After reviewing the values, Secret and current Kubernetes context, deploy to the
 target namespace and wait for the pods to become ready.
 
 ```bash
-helm upgrade --install __ARTIFACT_ID__ "$chart" -f deploy/helm/values-dev.yaml --wait
-kubectl get pods -l app.kubernetes.io/instance=__ARTIFACT_ID__
+helm upgrade --install "$release" "$chart" -f deploy/helm/values-dev.yaml --wait
+kubectl get pods -l "app.kubernetes.io/instance=$release"
 ```
 
 See [SUPPORT.md](SUPPORT.md) for scope and [RELEASING.md](RELEASING.md) for delivery.

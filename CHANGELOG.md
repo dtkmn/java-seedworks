@@ -23,6 +23,8 @@ The format follows a simple keep-a-changelog style with concise user-visible ent
 - Override `r2dbc-postgresql` to `1.1.4.RELEASE` in the WebFlux/R2DBC starter and remove the temporary `scram-client` 3.4 constraint (driver now ships SCRAM 3.4 directly for CVE-2026-53712)
 
 ### Fixed
+- Use a fixed Helm preview release and lowercase image paths in Spring API workflows so mixed-case repository names work
+- Preserve names such as `on` and `123` as strings in Spring API configuration, database settings, Helm name overrides and Kubernetes release labels
 - Return 404 problem details for missing MVC resources, including requests sent to the wrong port
 - Use the R2DBC pool's built-in retries to recover from dropped idle PostgreSQL connections in WebFlux before executing SQL
 - Isolate Spring API smoke tests in disposable Compose projects so cleanup leaves development databases intact
