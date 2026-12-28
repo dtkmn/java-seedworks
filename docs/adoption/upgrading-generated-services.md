@@ -121,11 +121,25 @@ and does not supply a Helm deployment to replace an application's existing one.
 Start Docker, then run `./gradlew check bootJar` for Spring Boot or
 `./gradlew check quarkusBuild` for Quarkus from the application directory.
 Exercise any changed Compose, container or Helm assets with the application's
-own configuration. To test an upgrade, run the old build against a disposable
-database, create a record through the API and save its ID. Run the upgraded
-build against **the same database**. Read the record back, exercise a local
-customization and verify that a new write succeeds. Check that existing Flyway
-versions and checksums are unchanged.
+own configuration. Run the old and upgraded builds in turn against **the same
+disposable PostgreSQL database**. Keep it running between builds. Quarkus Dev
+Services can create a fresh database on restart.
+
+- **Customer API** — Create a customer before upgrading. Read it back by ID
+  after the upgrade and verify that a new write succeeds.
+- **Order support** — The sample orders are read-only. Before and after the
+  upgrade, check that caller A can read order 1001 and caller B receives 404
+  for it. With inference disabled, a valid authenticated assistant request
+  should return 503.
+
+Exercise a local customization and check that existing Flyway versions and
+checksums are unchanged.
+
+Before deploying a schema change, rehearse recovery on a disposable database.
+Rolling back the image does not undo Flyway migrations. Use the previous image
+only if it works with the resulting schema. If a migration fails, stop the
+rollout, inspect the schema and Flyway history, and follow the service's tested
+recovery procedure.
 
 Run smoke tests separately. Current Spring API scripts create a fresh Compose
 project. Older scripts may run `down -v` on the active project. Give them a

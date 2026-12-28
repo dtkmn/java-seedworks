@@ -1,58 +1,88 @@
 # Pilot Playbook
 
-## Purpose
+Use a fresh generated service for a local trial or an adoption review. A
+maintainer can run the trial without creating a downstream repository.
 
-Use this playbook to validate a freshly generated service locally or during real service adoption. A maintainer-run trial is sufficient for starter validation; a separate team or service repository is optional.
+## Generate and start
 
-Summarize the results in the existing pilot or release tracker. A `Pilot Feedback` issue can be used when collecting feedback from another team.
+1. Choose a [variant and purpose](../../README.md#generation-choices) and a
+   fresh artifact ID. Check the [prerequisites and Spring Boot example](../../README.md#start-a-new-service).
+   From the Java Seedworks root, use that generator command or the example for
+   [Quarkus REST](../../README.md#quarkus) or
+   [order support](../../README.md#experimental-ai-starters).
+2. Work from the generated directory. Follow its README to create a private
+   `.env` with a unique `POSTGRES_PASSWORD` for Compose. Both AI starters also
+   require two distinct caller tokens, even with inference disabled.
+3. Start the service and try the sample request in its README. For order
+   support, verify that caller A can read order 1001 and caller B gets 404.
+   Stop the app and free the ports before running the checks.
 
-## Entry Criteria
+| Framework | Host command | Local PostgreSQL | Test and package |
+| --- | --- | --- | --- |
+| Spring Boot | `./gradlew bootRun` | Docker Compose via `compose.yaml` | `./gradlew check bootJar` |
+| Quarkus JVM | `./gradlew quarkusDev` | Dev Services starts a disposable database | `./gradlew check quarkusBuild` |
 
-- A maintainer or service owner will run the trial and review the results.
-- The target variant is clear:
-  - `mvc-jpa` for the default service path
-  - `webflux-r2dbc` for reactive-variant validation or a service with a reactive requirement
-  - `quarkus` for an experimental Quarkus JVM trial
-- Use `--purpose ai` with `mvc-jpa` or `quarkus` to trial local order support.
-- Docker Compose is available. API trials also use a local or development Kubernetes cluster.
+## Check the generated service
 
-## Pilot Steps
+Run the test and package command above. For Spring Boot also check
+`docker compose -f compose.yaml --env-file .env config --quiet`.
+For either framework, run the following in the disposable copy. The smoke
+scripts start and remove their own test databases.
 
-1. Generate the service from the repository root with `./scripts/init-service.sh`.
-2. Follow its generated README to set up a local `.env`. Use a unique `POSTGRES_PASSWORD` for Compose.
-3. From the generated service directory, reach a local green path:
-   - `./gradlew check --no-daemon`
-   - `docker compose -f compose.yaml --env-file .env config --quiet` for Spring Boot only. Quarkus uses Dev Services.
-   - `docker compose -f docker-compose.yml --env-file .env config --quiet`
-   - `./scripts/dev-smoke-test.sh`
-   - `./scripts/smoke-test.sh`
-4. For API trials, deploy with the generated Helm chart. For Quarkus, use `-f deploy/helm/values-dev.yaml` to select the runtime and probes. AI trials stay local. Check caller isolation and the Order API with inference disabled before optionally running `./gradlew ollamaTest` with an installed model.
-5. Verify the API, validation errors, health and metrics endpoints, and data persistence after an application restart. For WebFlux, include concurrent requests.
-6. Record necessary changes, missing assets, and follow-up findings. Commit the service to its own repository if adopting it for ongoing work.
+```bash
+docker compose -f docker-compose.yml --env-file .env config --quiet
+./scripts/dev-smoke-test.sh
+./scripts/smoke-test.sh
+```
 
-## Success Measures
+For **order support**, the smoke tests cover both host and container paths
+with inference off. For an optional live test, start Ollama and run
+`OLLAMA_MODEL='<installed-model>' ./gradlew ollamaTest`. Skip Kubernetes.
 
-- The service reaches local green without modifying starter internals.
-- API services deploy with the vendored Helm chart.
-- No blocker forces a fork away from the starter contract.
-- All deviations are documented with issue links or explicit acceptance.
+For a **Customer API**, start the full stack with
+`docker compose -f docker-compose.yml --env-file .env up --build`. In another
+terminal, create a customer on the default host port and save the returned ID.
 
-## Required Evidence
+```bash
+customers=http://127.0.0.1:8080/api/v1/customers
+curl -i -H 'Content-Type: application/json' \
+  -d '{"firstName":"Ada","lastName":"Lovelace"}' "$customers"
+```
 
-- Variant and purpose used
-- Starter revision and commands or CI runs used
-- Test, smoke-test, deployment, and API verification results
-- Confirmation that SBOM and coverage reports were produced
-- Findings fixed or accepted for follow-up
-- Recommendation:
-  - keep as-is
-  - keep with follow-up fixes
-  - do not recommend yet
+Expect 201. Restart only the app with `docker compose -f docker-compose.yml restart app`.
+Once ready, run `curl -fsS "$customers/<id>"` with the saved ID and verify both
+names. Check that a blank name returns 400. Include concurrent reads for WebFlux.
 
-Detailed logs may remain private. For a service adoption pilot, also record the service repository and setup difficulties when useful.
+## Deploy a Customer API
 
-## Exit Criteria
+Use Helm and kubectl with a local or development cluster. Confirm the target
+with `kubectl config current-context`. This example assumes an existing,
+dedicated `seedworks-trial` namespace. Prepare the
+[image, PostgreSQL connection and Secret](../../README.md#kubernetes-and-helm)
+and use the generated values file so the probes match the framework.
 
-- The maintainer or service owner accepts the trial results.
-- Blocking findings are fixed; accepted gaps are recorded for follow-up.
-- The existing pilot or release tracker contains the result summary.
+```bash
+helm upgrade --install customer-trial deploy/helm/spring-service-starter \
+  --namespace seedworks-trial -f deploy/helm/values-dev.yaml --wait
+kubectl -n seedworks-trial port-forward \
+  service/customer-trial-spring-service-starter 18080:http 18081:management
+```
+
+In another terminal, repeat the customer read/write check at
+`http://127.0.0.1:18080/api/v1/customers`. Check readiness and metrics on port
+18081 at `/actuator/health/readiness` and `/actuator/prometheus` for Spring Boot,
+or `/q/health/ready` and `/q/metrics` for Quarkus.
+
+## Record the outcome
+
+Summarize the trial in the existing pilot or release tracker. Use a
+`Pilot Feedback` issue when sharing a service repository. Include the starter
+revision and generation options from `STARTER.md`, checks run, coverage and
+SBOM results, deployment outcome if applicable, and any measured setup and
+deployment times. Keep credentials and detailed logs private.
+
+Record deviations and recommend keeping the starter as-is, keeping it with
+follow-up fixes, or deferring adoption. The maintainer or service owner reviews
+the result, resolves blockers and accepts any remaining limitations. For ongoing
+adoption, keep the service in its own repository and
+[apply starter updates manually](upgrading-generated-services.md).
