@@ -1,62 +1,48 @@
-# Java Seedworks Promotion Brief
+# Adopting Java Seedworks
 
-## Status
+## Choose a starter
 
-The starter's [v1.1.0 release](https://github.com/dtkmn/java-seedworks/releases/tag/v1.1.0) is available. Both Spring Boot API variants have passed generated-service trials covering tests, Docker Compose, Kubernetes deployment, API behavior, and persistence after restart.
+Use the [generation choices](../../README.md#generation-choices) and
+[version table](../releases/version-policy.md#current-baseline) to select a Java 21
+service with PostgreSQL and Flyway.
 
-These checks establish a working baseline. Each adopting service still needs its own production configuration and operational review.
+- **Spring Boot MVC/JPA** (`mvc-jpa`) is the maintained default for a conventional
+  request/response API. Choose the maintained advanced `webflux-r2dbc` variant
+  when the application needs reactive persistence and non-blocking I/O.
+- **Quarkus REST** (`quarkus`) is an experimental JVM alternative with Hibernate
+  ORM Panache. Use `main` for a trial. The [v1.1.0 release](https://github.com/dtkmn/java-seedworks/releases/tag/v1.1.0)
+  predates both Quarkus starters.
+- **Order support** (`--purpose ai`) is experimental on both Spring AI and
+  Quarkus LangChain4j. Use synthetic data on the host or local Compose. The
+  sample uses local tokens, optional Ollama inference and no Helm chart.
 
-## Positioning
+## What the trials covered
 
-Use this starter when a team needs a conventional Spring service with:
+All three Customer APIs passed [local Kubernetes trials](https://github.com/dtkmn/java-seedworks/issues/184)
+with PostgreSQL, health probes and rolling updates. In a separate
+[upgrade trial](https://github.com/dtkmn/java-seedworks/issues/186), customized
+services retained their changes, existing records and Flyway history in Compose
+and Kubernetes. Each accepted new writes after the upgrade.
 
-- Spring MVC or WebFlux
-- PostgreSQL
-- Flyway-managed schema changes
-- Docker Compose local development
-- Testcontainers-backed integration tests
-- Actuator health, metrics, and tracing hooks
-- Helm deployment scaffolding
-- CI, image publishing, Dependabot, SBOM, and release docs
+The trials used local images. Publishing a generated service from a version tag,
+pulling it from the registry and reusing the remote build cache remain
+[unverified](https://github.com/dtkmn/java-seedworks/issues/170). The
+[support policy](../../SUPPORT.md#support-levels) still classifies Quarkus as
+experimental. Expanding support requires a maintainer commitment to dependency
+updates, security fixes and ongoing validation.
 
-Service-specific responsibilities include:
+## Adopt and maintain a service
 
-- authentication and authorization
-- domain architecture and optional integrations
-- production infrastructure and operations
+Use the [pilot playbook](pilot-playbook.md) to try the service in your environment.
+Record setup difficulties, deployment failures and any changes needed to the
+starter. Review recurring gaps before changing the defaults. Integrations in
+`examples/` are optional recipes.
 
-## Promotion Message
+Your team owns the generated service, including authentication, authorization,
+secrets, production configuration and operations. Keep the original `STARTER.md`.
+[Apply starter updates manually](upgrading-generated-services.md), including
+changes to copied workflows, scripts and Helm assets. Dependabot can update
+dependencies but does not synchronize the scaffold.
 
-> Java Seedworks provides a repeatable Spring Boot 4.2 and Java 21 service baseline with local development, tests, container packaging, Helm scaffolding, and release workflows. Choose MVC/JPA by default or WebFlux/R2DBC for a reactive service, then add your domain features.
-
-## Adoption Rules
-
-- `mvc-jpa` is the default path.
-- `webflux-r2dbc` requires an explicit reactive requirement.
-- The [Quarkus JVM starters](../../README.md#generation-choices) are experimental and outside the v1.1.0 validation scope.
-- Both [AI starters](../../README.md#experimental-ai-starters) support local trials only.
-- Examples are recipes, not starter contract.
-- Teams may add Kafka, websocket ingestion, or other integrations after generation, but those choices must not move into the default starter without adoption evidence.
-- A generated service can be evaluated locally before creating a separate repository. Record changes needed for adoption so recurring gaps can be fixed in the starter.
-
-## Validation Before Release
-
-Follow the [release readiness checklist](../releases/release-readiness-checklist.md). In particular:
-
-1. Both maintained Spring Boot API variants pass `check`, Docker Compose validation, smoke tests, and Helm rendering in CI.
-2. Generated services produce coverage and SBOM artifacts through CI.
-3. Container images use the digest-pinned, non-root distroless runtime, with any exception documented and tested.
-4. Validation findings and known dependency advisories are reviewed before release.
-
-## Adoption Feedback
-
-Use the [pilot playbook](pilot-playbook.md) for a local generated-service trial or an adopting service. Summarize results and accepted limitations in the release or pilot tracker; detailed logs may remain private.
-
-Revisit the defaults when adoption reveals:
-
-- repeated structural rewrites after generation
-- excessive setup time or manual CI fixes
-- deployment failures in the intended environment
-- optional integrations displacing the simple default path
-
-Java 25 and additional integrations are future work, independent of v1.0 readiness. Baseline changes follow the [version policy](../releases/version-policy.md).
+Starter maintainers use the [release readiness checklist](../releases/release-readiness-checklist.md)
+to review each release.

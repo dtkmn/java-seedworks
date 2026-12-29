@@ -15,7 +15,7 @@ postgres:
   enabled: true
   host: postgres.dev.svc.cluster.local
   port: 5432
-  database: __ARTIFACT_ID__
+  database: "__ARTIFACT_ID__"
 
 resources:
   requests:

@@ -11,9 +11,9 @@
 {{- end -}}
 
 {{- define "spring-service-starter.labels" -}}
-app.kubernetes.io/name: {{ include "spring-service-starter.name" . }}
+app.kubernetes.io/name: {{ include "spring-service-starter.name" . | quote }}
 helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version | replace "+" "_" }}
-app.kubernetes.io/instance: {{ .Release.Name }}
+app.kubernetes.io/instance: {{ .Release.Name | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 

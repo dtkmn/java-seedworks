@@ -1,6 +1,6 @@
 spring:
   application:
-    name: __ARTIFACT_ID__
+    name: "__ARTIFACT_ID__"
   reactor:
     context-propagation: auto
   docker:

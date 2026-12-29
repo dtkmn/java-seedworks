@@ -28,12 +28,10 @@ follow the [source migration instructions](#codex-plugin) below.
 ## Release Scope
 
 Both maintained Spring Boot 4.2.1 API variants have been validated with PostgreSQL,
-Docker Compose and local Kubernetes. See [adoption guidance](docs/adoption/promotion-brief.md)
-and the [version policy](docs/releases/version-policy.md).
-
-The Quarkus 4.0.2.1 JVM starters are experimental and unreleased. Use a checkout
-that includes `variants/quarkus` to try them. Optional integrations under
-`examples/` remain outside the starter contract.
+Docker Compose and local Kubernetes. The [v1.1.0 release](https://github.com/dtkmn/java-seedworks/releases/tag/v1.1.0)
+predates the experimental Quarkus JVM starters. Use `main` to try them.
+See the [adoption guide](docs/adoption/promotion-brief.md) for what the trials
+covered and the [pilot playbook](docs/adoption/pilot-playbook.md) to run your own.
 
 ## Starter Contract
 
@@ -58,17 +56,16 @@ The default starter contract does not include:
 ## Generation Choices
 
 Both flags are optional. The defaults are `--variant mvc-jpa` and `--purpose api`.
-The variant selects the framework. With `--purpose ai`, Spring AI is the default.
-Select `--variant quarkus --purpose ai` for Quarkus LangChain4j. WebFlux supports
-API generation only.
+WebFlux supports API generation only. See the [version table](docs/releases/version-policy.md#current-baseline)
+for the Java, framework, Gradle and PostgreSQL versions used together.
 
-| Variant | Purpose | Support | Deployment |
-| --- | --- | --- | --- |
-| `mvc-jpa` | `api` | Primary maintained API | Host, Compose, Helm |
-| `webflux-r2dbc` | `api` | Maintained advanced API | Host, Compose, Helm |
-| [`quarkus`](#quarkus) | `api` | Experimental JVM API | Host, Compose, Helm |
-| `mvc-jpa` | `ai` | Experimental [Spring AI order support](variants/mvc-jpa/ai/README.md) | Host and local Compose |
-| `quarkus` | `ai` | Experimental [LangChain4j order support](variants/quarkus/ai/README.md) | Host and local Compose |
+| `--variant` | `--purpose` | Stack | Support | Deployment |
+| --- | --- | --- | --- | --- |
+| `mvc-jpa` | `api` | [Spring MVC + JPA](#start-a-new-service) | Maintained default | Host, Compose, Helm |
+| `webflux-r2dbc` | `api` | [Spring WebFlux + R2DBC](#webflux-r2dbc) | Maintained advanced | Host, Compose, Helm |
+| `quarkus` | `api` | [Quarkus REST + Hibernate ORM Panache](#quarkus) | Experimental JVM | Host, Compose, Helm |
+| `mvc-jpa` | `ai` | [Spring AI + JPA](variants/mvc-jpa/ai/README.md) | Experimental | Host and local Compose |
+| `quarkus` | `ai` | [Quarkus LangChain4j + JDBC](variants/quarkus/ai/README.md) | Experimental JVM | Host and local Compose |
 
 Generated services omit MCP. API output omits AI dependencies and AI credentials.
 Both AI starters run the Order API without a model by default and require fresh
@@ -440,15 +437,20 @@ cd examples/kafka-basic && docker compose --env-file .env up --build
 ## Kubernetes And Helm
 
 All API variants share `deploy/helm/spring-service-starter`. AI output omits
-Helm. For Quarkus, pass the generated values file to select the Quarkus probes
-and runtime configuration. Preview the manifest from the generated service root.
+Helm. Preview from the generated service root with its own values file.
+For Quarkus this selects the JVM runtime settings and SmallRye Health probes.
 
 ```bash
 helm template customer-rest deploy/helm/spring-service-starter -f deploy/helm/values-dev.yaml
 ```
 
-For a Quarkus deployment, set `secrets.existingSecret` to a Secret containing
-`QUARKUS_DATASOURCE_USERNAME` and `QUARKUS_DATASOURCE_PASSWORD`.
+Before installing, replace the example `image.repository` and `image.tag` in
+`deploy/helm/values-dev.yaml` with an image your cluster can run. Set
+`postgres.host`, `postgres.port` and `postgres.database` for an existing,
+reachable PostgreSQL database. Set `secrets.existingSecret` to the name of a
+[Secret in the release namespace](deploy/helm/spring-service-starter/README.md#secret-contract)
+with `POSTGRES_USER` and `POSTGRES_PASSWORD` for Spring Boot or
+`QUARKUS_DATASOURCE_USERNAME` and `QUARKUS_DATASOURCE_PASSWORD` for Quarkus.
 
 Supported chart contract:
 - `framework` (defaults to `spring-boot`)

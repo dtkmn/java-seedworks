@@ -1,14 +1,14 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "spring-service-starter.fullname" . }}
+  name: {{ include "spring-service-starter.fullname" . | quote }}
   labels:
     {{- include "spring-service-starter.labels" . | nindent 4 }}
 spec:
   type: {{ .Values.service.type }}
   selector:
-    app.kubernetes.io/name: {{ include "spring-service-starter.name" . }}
-    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/name: {{ include "spring-service-starter.name" . | quote }}
+    app.kubernetes.io/instance: {{ .Release.Name | quote }}
   ports:
     - name: http
       port: {{ .Values.service.port }}

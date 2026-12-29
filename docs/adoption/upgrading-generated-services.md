@@ -120,13 +120,33 @@ and does not supply a Helm deployment to replace an application's existing one.
 
 Start Docker, then run `./gradlew check bootJar` for Spring Boot or
 `./gradlew check quarkusBuild` for Quarkus from the application directory.
-Exercise affected application behavior and add coverage where
-needed. If Compose, container, or Helm assets changed, also validate that workflow
-with disposable data and the application's own configuration. Current Spring
-API smoke scripts isolate each run in a new Compose project. Older scripts may
-remove your development database with `down -v`. Use a disposable copy for those
-scripts. The new setup command preserves existing `.env` files. If you used the
-old example password, rotate it in PostgreSQL and update `.env` to match.
+Exercise any changed Compose, container or Helm assets with the application's
+own configuration. Run the old and upgraded builds in turn against **the same
+disposable PostgreSQL database**. Keep it running between builds. Quarkus Dev
+Services can create a fresh database on restart.
+
+- **Customer API** — Create a customer before upgrading. Read it back by ID
+  after the upgrade and verify that a new write succeeds.
+- **Order support** — The sample orders are read-only. Before and after the
+  upgrade, check that caller A can read order 1001 and caller B receives 404
+  for it. With inference disabled, a valid authenticated assistant request
+  should return 503.
+
+Exercise a local customization and check that existing Flyway versions and
+checksums are unchanged.
+
+Before deploying a schema change, rehearse recovery on a disposable database.
+Rolling back the image does not undo Flyway migrations. Use the previous image
+only if it works with the resulting schema. If a migration fails, stop the
+rollout, inspect the schema and Flyway history, and follow the service's tested
+recovery procedure.
+
+Run smoke tests separately. Current Spring API scripts create a fresh Compose
+project. Older scripts may run `down -v` on the active project. Give them a
+unique disposable project and check for `COMPOSE_PROJECT_NAME` overrides in the
+shell and `.env`. The generated Spring Compose files now require
+`POSTGRES_PASSWORD`. If you used the old default, rotate it in PostgreSQL and
+provide the new password to both the application and Flyway.
 
 Append an upgrade note to the application's `STARTER.md` with the target commit or
 release, the areas adopted, any deferred changes, and the validation performed.

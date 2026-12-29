@@ -2,14 +2,14 @@
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
-  name: {{ include "spring-service-starter.fullname" . }}
+  name: {{ include "spring-service-starter.fullname" . | quote }}
   labels:
     {{- include "spring-service-starter.labels" . | nindent 4 }}
 spec:
   selector:
     matchLabels:
-      app.kubernetes.io/name: {{ include "spring-service-starter.name" . }}
-      app.kubernetes.io/instance: {{ .Release.Name }}
+      app.kubernetes.io/name: {{ include "spring-service-starter.name" . | quote }}
+      app.kubernetes.io/instance: {{ .Release.Name | quote }}
   {{- if ne .Values.podDisruptionBudget.maxUnavailable nil }}
   maxUnavailable: {{ .Values.podDisruptionBudget.maxUnavailable }}
   {{- else }}

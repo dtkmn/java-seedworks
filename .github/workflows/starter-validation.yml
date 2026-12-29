@@ -28,16 +28,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Exercise names that YAML would otherwise parse as a boolean or a number.
           - variant: mvc-jpa
             purpose: api
-            artifact: demo-mvc-jpa
+            artifact: "true"
             package_name: tech.company.platform.demomvcjpa
             app_port: 18080
             management_port: 18081
             postgres_port: 15432
           - variant: webflux-r2dbc
             purpose: api
-            artifact: demo-webflux-r2dbc
+            artifact: "123"
             package_name: tech.company.platform.demowebflux
             app_port: 28080
             management_port: 28081
@@ -138,8 +139,10 @@ jobs:
           test -f "generated/${{ matrix.artifact }}/RELEASING.md"
           if [[ "${{ matrix.purpose }}" == api ]]; then
             grep -Fxq -- "- Model integration: none" "generated/${{ matrix.artifact }}/STARTER.md"
-            test -f "generated/${{ matrix.artifact }}/deploy/helm/values-dev.yaml"
-            test -d "generated/${{ matrix.artifact }}/deploy/helm/spring-service-starter"
+            if [[ "${{ matrix.variant }}" != quarkus ]]; then
+              yq -e '.spring.application.name | (tag == "!!str" and . == "${{ matrix.artifact }}")' \
+                "generated/${{ matrix.artifact }}/src/main/resources/application.yaml"
+            fi
             test ! -e "generated/${{ matrix.artifact }}/gradle/ai.gradle"
             test ! -e "generated/${{ matrix.artifact }}/src/main/resources/application-ai.yaml"
           else
@@ -198,19 +201,15 @@ jobs:
         if: matrix.purpose == 'api'
         uses: azure/setup-helm@v5
 
-      - name: Helm lint generated starter chart
+      - name: Lint and render generated charts for all environments
         if: matrix.purpose == 'api'
+        shell: bash
         run: |
           cd "generated/${{ matrix.artifact }}/deploy/helm"
-          helm lint spring-service-starter -f values-dev.yaml
-
-      - name: Helm template generated starter chart
-        if: matrix.purpose == 'api'
-        run: |
-          helm template "${{ matrix.artifact }}" "generated/${{ matrix.artifact }}/deploy/helm/spring-service-starter" \
-            -f "generated/${{ matrix.artifact }}/deploy/helm/values-dev.yaml" \
-            --set image.repository="ghcr.io/example/${{ matrix.artifact }}" \
-            --set image.tag=test
+          for values in values-{dev,staging,prod}.yaml; do
+            helm lint spring-service-starter -f "$values"
+            helm template "${{ matrix.artifact }}" spring-service-starter -f "$values" > /dev/null
+          done
 
   helm-validation:
     runs-on: ubuntu-latest
@@ -223,15 +222,23 @@ jobs:
       - name: Helm lint
         run: helm lint deploy/helm/spring-service-starter
 
-      - name: Helm template
+      - name: Check Helm release names and overrides render as strings
+        shell: bash
         run: |
-          helm template starter deploy/helm/spring-service-starter \
+          helm template false deploy/helm/spring-service-starter \
             -f deploy/helm/spring-service-starter/values-dev.yaml \
             --set image.repository=ghcr.io/example/service \
             --set image.tag=test \
-            --set secrets.existingSecret=starter-db \
             --set postgres.host=postgres.example.internal \
-            --set postgres.database=starter
+            --set postgres.database=starter \
+            --set-string nameOverride=123,fullnameOverride=true \
+            --set-string secrets.existingSecret=001,ingress.className=002,env.TRUE=value \
+            --set serviceAccount.create=true,podDisruptionBudget.enabled=true \
+            --set autoscaling.enabled=true,ingress.enabled=true |
+            yq eval-all -e '
+              [.. | select(key == "name" or key == "serviceAccountName" or key == "ingressClassName" or
+                           key == "app.kubernetes.io/name" or key == "app.kubernetes.io/instance")] |
+              (contains(["false", "123", "true"]) and all_c(tag == "!!str"))'
 
       - name: Check the API shutdown hook across Kubernetes versions
         shell: bash
